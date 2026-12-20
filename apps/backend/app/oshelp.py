@@ -1,0 +1,82 @@
+"""Small OS-specific helpers: owner-only files and killing a whole process tree.
+
+POSIX uses mode bits and process groups. Windows has neither: mode bits only carry the read-only flag, so owner-only
+access is enforced with the file's ACL (icacls), and a child started through cmd.exe is stopped with `taskkill /T`,
+which also stops the commands cmd.exe started."""
+from __future__ import annotations
+
+import os
+import re
+import signal
+import stat
+import subprocess
+from pathlib import Path
+
+WINDOWS = os.name == "nt"
+_NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW: the packaged app has no console; don't flash one per call
+
+
+def _run(argv: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
+    return subprocess.run(argv, cwd=cwd, capture_output=True, timeout=15, creationflags=_NO_WINDOW if WINDOWS else 0)
+
+
+def _win_user() -> str:
+    dom, user = os.environ.get("USERDOMAIN", ""), os.environ.get("USERNAME", "")
+    return f"{dom}\\{user}" if dom else user
+
+
+def restrict_to_owner(path: Path) -> None:
+    """Make a file (0600) or directory (0700) reachable only by the current user. Raises if that cannot be done."""
+    path = Path(path)
+    if not WINDOWS:
+        os.chmod(path, 0o700 if path.is_dir() else 0o600)
+        return
+    grant = f"{_win_user()}:(OI)(CI)F" if path.is_dir() else f"{_win_user()}:F"
+    r = _run(["icacls", str(path), "/inheritance:r", "/grant:r", grant])
+    if r.returncode != 0:
+        raise PermissionError(f"icacls could not restrict {path}: {r.stdout.decode(errors='replace').strip()[-300:]}")
+
+
+_ACE = re.compile(r"^(.*?):((?:\([^)]*\))+)\s*$")
+
+
+def acl_principals(path: Path) -> list[tuple[str, str]] | None:
+    """Windows only: [(principal, rights)] of a file's ACL, or None if it cannot be read."""
+    path = Path(path)
+    r = _run(["icacls", path.name], cwd=path.parent)  # relative name: the first output line starts with it, whatever the path's encoding
+    if r.returncode != 0:
+        return None
+    out = []
+    for i, line in enumerate(r.stdout.decode(errors="replace").splitlines()):
+        line = line[len(path.name):] if i == 0 and line.startswith(path.name) else line
+        m = _ACE.match(line.strip())
+        if m:
+            out.append((m.group(1).strip(), m.group(2)))
+    return out
+
+
+def owner_only(path: Path) -> bool:
+    """True if only the current user can open the file (POSIX: no group/other bits; Windows: every ACE, explicit or
+    inherited from the owner-only data folder, is the current user's)."""
+    path = Path(path)
+    if not WINDOWS:
+        return stat.S_IMODE(path.stat().st_mode) & 0o077 == 0
+    aces = acl_principals(path)
+    me = _win_user().lower()
+    return bool(aces) and all(p.lower() == me for p, _ in aces)
+
+
+def kill_tree(proc, hard: bool = True) -> None:
+    """Stop a child started with start_new_session=True (POSIX) and everything it started."""
+    try:
+        if WINDOWS:
+            _run(["taskkill", "/PID", str(proc.pid), "/T", "/F"])
+            if proc.returncode is None:
+                proc.kill()
+        else:
+            os.killpg(proc.pid, signal.SIGKILL if hard else signal.SIGTERM)
+    except (ProcessLookupError, PermissionError, OSError):
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass

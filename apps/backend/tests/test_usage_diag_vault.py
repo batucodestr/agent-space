@@ -10,6 +10,7 @@ from test_runtimes import llm, setup_project  # noqa: F401
 from fake_llm import oa_text
 
 from app.core import Services
+from app.oshelp import owner_only
 
 
 class MemoryVault(KeyringBackend):
@@ -70,7 +71,7 @@ def test_usage_report_and_budget_blocks_new_tasks(env, fake):
     put = lambda **b: env.c.put("/api/usage/budget", json=b)  # noqa: E731
     assert put(mode="nope").status_code == 400 and put(mode="block").status_code == 400 and put(mode="block", monthly_tokens=0).status_code == 400
     assert put(mode="block", monthly_tokens=16).status_code == 200
-    assert oct((env.svc.home / "budget.json").stat().st_mode & 0o777) == "0o600"
+    assert owner_only(env.svc.home / "budget.json")
     r = run_task(env, pid)  # 16 used of 16: the next task is refused before it is created
     assert r.status_code == 409 and "limit" in r.json()["detail"]
     assert len(env.c.get("/api/tasks").json()) == 1
@@ -103,7 +104,7 @@ def test_vault_migration_round_trip_keeps_secrets(env, vault):
     assert s2.secrets.backend == "os" and s2.secrets.get(sid) == {"password": "pw-1"}
     assert env.c.delete("/api/secrets/file-backup").json()["file_backup_present"] is False
     r = env.c.post("/api/secrets/migrate", json={"target": "file"}).json()
-    assert r["backend"] == "file" and (env.svc.home / "secret.key").stat().st_mode & 0o077 == 0 and vault.d == {}
+    assert r["backend"] == "file" and owner_only(env.svc.home / "secret.key") and vault.d == {}
     assert env.svc.secrets.get(sid) == {"password": "pw-1"}
 
 
@@ -145,7 +146,7 @@ def test_sqlite_database_is_owner_only(env):
     db = Path(env.svc.engine.url.database)
     os.chmod(db, 0o644)
     Services(env.svc.home, db_url=env.svc.engine.url.render_as_string(hide_password=False))  # a restart tightens it again
-    assert db.stat().st_mode & 0o077 == 0
+    assert owner_only(db)
 
 
 def test_desktop_quit_only_in_packaged_app(env, monkeypatch):

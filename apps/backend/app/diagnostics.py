@@ -12,6 +12,8 @@ import sys
 
 from sqlalchemy import text
 
+from .oshelp import owner_only
+
 
 def _run(cmd: list[str], timeout: float = 5) -> str | None:
     try:
@@ -115,12 +117,18 @@ async def run(svc) -> list[dict]:
     issues = []
     home = svc.home
     for p in [home, *(home / f for f in ("token", "secret.key", "agentspace.db", "budget.json", "keystore.json"))]:
-        if p.exists() and os.name == "posix":
-            mode = stat.S_IMODE(p.stat().st_mode)
-            if mode & 0o077:
-                issues.append(f"{p.name or p}: {oct(mode)}")
-    out.append(_item("Dosya izinleri", "ok" if not issues else "warn", f"veri klasörü {home}" + (": " + ", ".join(issues) if issues else " ve gizli dosyalar yalnızca size açık"),
-                     f"chmod 700 '{home}' && chmod 600 '{home}'/token '{home}'/secret.key '{home}'/agentspace.db" if issues else None))
+        try:
+            if p.exists() and not owner_only(p):
+                issues.append(p.name or str(p))
+        except (OSError, subprocess.SubprocessError):
+            issues.append(f"{p.name or p} (okunamadı)")
+    if getattr(svc, "private_error", None):
+        issues.append(svc.private_error)
+    fix = (f"chmod 700 '{home}' && chmod 600 '{home}'/token '{home}'/secret.key '{home}'/agentspace.db" if os.name == "posix"
+           else f'icacls "{home}" /inheritance:r /grant:r "%USERDOMAIN%\\%USERNAME%:(OI)(CI)F" /T')
+    out.append(_item("Dosya izinleri", "ok" if not issues else "warn",
+                     f"veri klasörü {home}" + (": başkalarına da açık: " + ", ".join(issues) if issues else " ve gizli dosyalar yalnızca size açık"),
+                     fix if issues else None))
     du = shutil.disk_usage(home)
     free_gb = du.free / 2**30
     out.append(_item("Disk alanı", "ok" if free_gb > 10 else "warn", f"{free_gb:.1f} GB boş ({home})",

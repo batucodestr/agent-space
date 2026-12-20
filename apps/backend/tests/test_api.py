@@ -3,6 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.core import Services
 from app.main import create_app
+from app.oshelp import owner_only
 
 
 def test_health_open_but_api_needs_token(env):
@@ -59,5 +60,5 @@ def test_ws_rejects_foreign_origin(env):
 
 def test_token_persisted_with_private_mode(env):
     f = env.svc.home / "token"
-    assert f.read_text() == env.svc.token and (f.stat().st_mode & 0o077) == 0
+    assert f.read_text() == env.svc.token and owner_only(f)
     assert Services(env.svc.home, db_url=f"sqlite:///{env.tmp}/t2.db").token == env.svc.token

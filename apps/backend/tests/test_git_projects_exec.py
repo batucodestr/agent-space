@@ -3,6 +3,9 @@ import os
 import pytest
 from conftest import git, grant, wait_run
 
+WIN = os.name == "nt"  # exec runs commands with cmd.exe there, bash elsewhere
+SLEEP30 = "ping -n 31 127.0.0.1 >nul" if WIN else "sleep 30"  # cmd.exe starts a child: kill must stop the whole tree
+
 
 def make_repo(env, name="repo"):
     d = env.root / name
@@ -51,7 +54,7 @@ def test_malicious_repo_config_does_not_execute(env):
 
 def test_safe_command_runs_and_reports_exit_code(env):
     grant(env, 3)
-    r = env.c.post("/api/exec", json={"command": "echo hi; echo err 1>&2; exit 3", "cwd": str(env.root)})
+    r = env.c.post("/api/exec", json={"command": "(echo hi)&(echo err)1>&2&exit 3" if WIN else "echo hi; echo err 1>&2; exit 3", "cwd": str(env.root)})
     assert r.status_code == 201
     v = wait_run(env, r.json()["run_id"])
     assert v["status"] == "finished" and v["exit_code"] == 3 and v["output"] == ["hi", "err"]
@@ -61,13 +64,13 @@ def test_exec_needs_level3_and_confined_cwd(env):
     grant(env, 2)
     assert env.c.post("/api/exec", json={"command": "echo hi", "cwd": str(env.root)}).status_code == 403
     grant(env, 3)
-    assert env.c.post("/api/exec", json={"command": "echo hi", "cwd": "/tmp"}).status_code == 403
+    assert env.c.post("/api/exec", json={"command": "echo hi", "cwd": str(env.tmp)}).status_code == 403
 
 
 def test_secrets_not_leaked_to_children(env, monkeypatch):
     grant(env, 3)
     monkeypatch.setenv("MY_SECRET_TOKEN", "leak")
-    rid = env.c.post("/api/exec", json={"command": "echo ${MY_SECRET_TOKEN:-none}", "cwd": str(env.root)}).json()["run_id"]
+    rid = env.c.post("/api/exec", json={"command": "if defined MY_SECRET_TOKEN (echo %MY_SECRET_TOKEN%) else (echo none)" if WIN else "echo ${MY_SECRET_TOKEN:-none}", "cwd": str(env.root)}).json()["run_id"]
     assert wait_run(env, rid)["output"] == ["none"]
 
 
@@ -110,10 +113,10 @@ def test_classifier_allows_ordinary_commands(cmd):
 
 def test_kill_and_timeout(env):
     grant(env, 3)
-    rid = env.c.post("/api/exec", json={"command": "sleep 30", "cwd": str(env.root)}).json()["run_id"]
+    rid = env.c.post("/api/exec", json={"command": SLEEP30, "cwd": str(env.root)}).json()["run_id"]
     assert env.c.post(f"/api/runs/{rid}/kill").status_code == 200
     assert wait_run(env, rid)["status"] == "killed"
-    rid2 = env.c.post("/api/exec", json={"command": "sleep 30", "cwd": str(env.root), "timeout": 0.3}).json()["run_id"]
+    rid2 = env.c.post("/api/exec", json={"command": SLEEP30, "cwd": str(env.root), "timeout": 0.3}).json()["run_id"]
     assert wait_run(env, rid2)["status"] == "timeout"
 
 

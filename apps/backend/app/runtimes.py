@@ -24,6 +24,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .oshelp import kill_tree
 from .core import EXECUTE, AccessDenied, Conflict
 from .aiproviders import CATALOG, scrub
 from .db import AgentRuntimeRow, TaskRow, TaskUsageRow
@@ -184,24 +185,29 @@ class Cli(Adapter):
                 env[name] = os.environ[name]
         argv = list(self.cfg["argv"])
         full = f"{system}\n\nTask:\n{prompt}"
-        if self.cfg.get("prompt_mode", "arg") == "arg":
+        mode = self.cfg.get("prompt_mode", "arg")
+        if os.name == "nt":
+            # CreateProcess ignores PATHEXT: "claude" must become the npm shim's full path (claude.cmd).
+            argv[0] = shutil.which(argv[0]) or argv[0]
+            if mode == "arg" and argv[0].lower().endswith((".cmd", ".bat")):
+                # Arguments to a batch file are re-parsed by cmd.exe: a task text containing & | > would run as commands
+                # ("BatBadBut"). The prompt goes on stdin instead, which cmd.exe passes through untouched.
+                mode = "stdin"
+        if mode == "arg":
             argv.append(full)
-        proc = await asyncio.create_subprocess_exec(*argv, cwd=cwd, env=env, start_new_session=True,
-                                                    stdin=asyncio.subprocess.PIPE if self.cfg.get("prompt_mode") == "stdin" else asyncio.subprocess.DEVNULL,
+        proc = await asyncio.create_subprocess_exec(*argv, cwd=cwd, env=env, start_new_session=os.name != "nt",
+                                                    stdin=asyncio.subprocess.PIPE if mode == "stdin" else asyncio.subprocess.DEVNULL,
                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
-        tb.svc.audit.record(tb.actor, "agent.cli.start", " ".join(argv[:-1] if self.cfg.get("prompt_mode", "arg") == "arg" else argv), detail={"cwd": cwd})
+        tb.svc.audit.record(tb.actor, "agent.cli.start", " ".join(argv[:-1] if mode == "arg" else argv), detail={"cwd": cwd, "prompt_via": mode})
         try:
-            if self.cfg.get("prompt_mode") == "stdin":
+            if mode == "stdin":
                 proc.stdin.write(full.encode())
                 await proc.stdin.drain()
                 proc.stdin.close()
             out = await asyncio.wait_for(proc.stdout.read(), self.cfg.get("timeout", 1800))
             await proc.wait()
         except (asyncio.TimeoutError, asyncio.CancelledError):
-            try:
-                os.killpg(proc.pid, 9)
-            except ProcessLookupError:
-                pass
+            kill_tree(proc)
             raise
         text = out.decode(errors="replace")[-20000:]
         await progress("cli", {"exit_code": proc.returncode}, None)

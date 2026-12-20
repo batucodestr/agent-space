@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core import Services
 from app.main import create_app
+from app.oshelp import owner_only
 
 
 def test_audit_chain_detects_edit_and_delete(env):
@@ -65,7 +66,7 @@ def test_oversized_body_rejected(env):
 def test_rotate_token_invalidates_the_old_one(env):
     old = env.svc.token
     new = env.c.post("/api/auth/rotate").json()["token"]
-    assert new != old and (env.svc.home / "token").read_text() == new and ((env.svc.home / "token").stat().st_mode & 0o077) == 0
+    assert new != old and (env.svc.home / "token").read_text() == new and owner_only(env.svc.home / "token")
     assert TestClient(env.app, headers={"X-Agent-Space-Token": old}).get("/api/agents").status_code == 401
     assert TestClient(env.app, headers={"X-Agent-Space-Token": new}).get("/api/agents").status_code == 200
     assert any(a["action"] == "auth.rotate_token" for a in TestClient(env.app, headers={"X-Agent-Space-Token": new}).get("/api/audit").json())

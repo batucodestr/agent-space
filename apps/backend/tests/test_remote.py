@@ -3,6 +3,11 @@ import sqlite3
 
 import pytest
 from conftest import add_server, git, grant, remote_root, wait_run
+from app.oshelp import owner_only
+
+# The test SSH server serves this machine's own filesystem and runs commands with its shell. On Windows that is NTFS
+# and cmd.exe, which a real VPS never is: remote paths are POSIX by design (remote.py uses posixpath).
+REMOTE_IS_POSIX = pytest.mark.skipif(os.name == "nt", reason="test SSH server would serve Windows paths; real servers are POSIX")
 
 
 @pytest.mark.skipif(bool(os.environ.get("TEST_DATABASE_URL")), reason="reads the SQLite file directly")
@@ -13,7 +18,7 @@ def test_secrets_encrypted_and_never_returned(env, sshd):
     db = sqlite3.connect(str(env.tmp / "t.db"))
     blob = " ".join(str(r) for t in ("secrets", "servers", "audit_log") for r in db.execute(f"select * from {t}"))
     assert sshd.PASSWORD not in blob
-    assert (env.svc.home / "secret.key").stat().st_mode & 0o077 == 0
+    assert owner_only(env.svc.home / "secret.key")
     assert env.svc.secrets.get(env.c.get(f"/api/servers/{sid}").json() and env.svc.remote.get(sid) and
                                __import__("sqlalchemy.orm", fromlist=["Session"]).Session(env.svc.engine).get(__import__("app.db", fromlist=["ServerRow"]).ServerRow, sid).secret_id)["password"] == sshd.PASSWORD
 
@@ -44,6 +49,7 @@ def test_host_key_must_be_trusted_and_changes_refused(env, sshd):
     assert r.status_code == 409 and r.json()["code"] == "host_key_changed"
 
 
+@REMOTE_IS_POSIX
 def test_check_reports_real_metrics_and_status(env, sshd):
     sid = add_server(env, sshd)
     s = env.c.post(f"/api/servers/{sid}/check").json()
@@ -76,6 +82,7 @@ def test_key_auth_via_path_and_pasted_key(env, sshd):
     assert "BEGIN" not in env.c.get(f"/api/servers/{b}").text
 
 
+@REMOTE_IS_POSIX
 def test_remote_paths_confined_by_roots_levels_and_server_cap(env, sshd):
     sid = add_server(env, sshd, max_level=1)
     work = env.root
@@ -94,6 +101,7 @@ def test_remote_paths_confined_by_roots_levels_and_server_cap(env, sshd):
     assert env.c.get(f"/api/servers/{sid}/fs/read", params={"path": "/etc/passwd"}).status_code == 403
 
 
+@REMOTE_IS_POSIX
 def test_remote_symlink_escape_and_secrets_blocked(env, sshd):
     sid = add_server(env, sshd)
     work = env.root
@@ -111,6 +119,7 @@ def test_remote_symlink_escape_and_secrets_blocked(env, sshd):
     assert outside.read_text() == "secret"
 
 
+@REMOTE_IS_POSIX
 def test_remote_sftp_list_read_write_conflict_binary(env, sshd):
     sid = add_server(env, sshd)
     w = env.root
@@ -133,6 +142,7 @@ def test_remote_sftp_list_read_write_conflict_binary(env, sshd):
     assert not os.path.exists("/tmp/pwn_search")
 
 
+@REMOTE_IS_POSIX
 def test_remote_agent_edits_pending_until_accepted(env, sshd):
     from app.core import AccessDenied
     import asyncio
@@ -155,6 +165,7 @@ def test_remote_agent_edits_pending_until_accepted(env, sshd):
     assert env.c.post(f"/api/changes/{r2['change_id']}/accept").status_code == 409 and (w / "c.py").read_text() == "human\n"
 
 
+@REMOTE_IS_POSIX
 def test_remote_git_discovery_and_branching(env, sshd):
     sid = add_server(env, sshd)
     d = env.root / "repo"
@@ -177,6 +188,7 @@ def test_remote_git_discovery_and_branching(env, sshd):
     assert env.c.post(f"/api/servers/{sid}/git/branch", json={"path": str(d), "name": "-x"}).status_code == 400
 
 
+@REMOTE_IS_POSIX
 def test_remote_exec_streams_and_requires_level3_and_approval(env, sshd):
     sid = add_server(env, sshd)
     w = env.root
@@ -196,6 +208,7 @@ def test_remote_exec_streams_and_requires_level3_and_approval(env, sshd):
     assert env.c.post("/api/exec", json={"command": "echo x", "cwd": str(w), "server_id": sid}).status_code == 403
 
 
+@REMOTE_IS_POSIX
 def test_remote_kill_and_timeout(env, sshd):
     sid = add_server(env, sshd)
     remote_root(env, sid, env.root)
@@ -206,6 +219,7 @@ def test_remote_kill_and_timeout(env, sshd):
     assert wait_run(env, rid2)["status"] == "timeout"
 
 
+@REMOTE_IS_POSIX
 def test_cwd_outside_remote_root_denied_and_local_unaffected(env, sshd):
     sid = add_server(env, sshd)
     remote_root(env, sid, env.root)
@@ -214,6 +228,7 @@ def test_cwd_outside_remote_root_denied_and_local_unaffected(env, sshd):
     assert env.c.post("/api/exec", json={"command": "echo x", "cwd": str(env.root)}).status_code == 201
 
 
+@REMOTE_IS_POSIX
 def test_remote_activity_is_audited(env, sshd):
     sid = add_server(env, sshd)
     remote_root(env, sid, env.root)
@@ -244,6 +259,7 @@ def test_parsers_and_discovery_helpers():
     assert ts[0]["name"] == "vps.tail1.ts.net" and ts[0]["online"] and ts[1]["online"] is False
 
 
+@REMOTE_IS_POSIX
 def test_remote_run_announces_server_id_to_the_office(env, sshd):
     sid = add_server(env, sshd)
     remote_root(env, sid, env.root)

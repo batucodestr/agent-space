@@ -71,7 +71,7 @@ class Files:
             raise ValueError("content too large")
         if real.is_dir():
             raise ValueError("path is a directory")
-        before = real.read_text(encoding="utf-8", errors="replace") if real.exists() else ""
+        before = real.read_bytes().decode("utf-8", errors="replace") if real.exists() else ""  # bytes: keep \r\n, same as read_file
         before_sha = sha(before)
         if expected_sha is not None and real.exists() and expected_sha != before_sha:
             raise Conflict("file changed on disk since it was read")
@@ -96,7 +96,7 @@ class Files:
     def _apply(real: Path, content: str) -> None:
         real.parent.mkdir(parents=True, exist_ok=True)
         tmp = real.with_name(f".{real.name}.agentspace-tmp")
-        tmp.write_text(content, encoding="utf-8")
+        tmp.write_bytes(content.encode("utf-8"))  # exactly what was reviewed: no newline translation on Windows
         if real.exists():
             os.chmod(tmp, real.stat().st_mode & 0o777)
         os.replace(tmp, real)
@@ -115,7 +115,7 @@ class Files:
                 raise FileNotFoundError(cid)
             real = self.svc.perms.resolve(r.path, WRITE)  # human re-check: root may have been revoked
             if accept:
-                cur = real.read_text(encoding="utf-8", errors="replace") if real.exists() else ""
+                cur = real.read_bytes().decode("utf-8", errors="replace") if real.exists() else ""
                 if sha(cur) != r.before_sha:
                     raise Conflict("file changed since the agent proposed this edit; ask the agent to redo it")
                 self._apply(real, r.new_content)
