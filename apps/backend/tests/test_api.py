@@ -60,5 +60,6 @@ def test_ws_rejects_foreign_origin(env):
 
 def test_token_persisted_with_private_mode(env):
     f = env.svc.home / "token"
-    assert f.read_text() == env.svc.token and owner_only(f)
+    assert f.read_text() == env.svc.token
+    assert owner_only(f), describe_access(f)
     assert Services(env.svc.home, db_url=f"sqlite:///{env.tmp}/t2.db").token == env.svc.token

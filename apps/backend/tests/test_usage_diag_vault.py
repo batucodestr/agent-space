@@ -87,7 +87,8 @@ def test_diagnostics_are_read_only_and_complete(env):
         assert n in names, n
     assert all(x["status"] in ("ok", "warn", "err", "info") for x in d)
     assert [x for x in d if x["name"] == "Veritabanı"][0]["status"] == "ok"
-    assert [x for x in d if x["name"] == "Dosya izinleri"][0]["status"] == "ok", [x for x in d if x["name"] == "Dosya izinleri"]
+    perm = [x for x in d if x["name"] == "Dosya izinleri"][0]
+    assert perm["status"] == "ok", perm["detail"] + " | " + " ; ".join(f"{n}: {describe_access(env.svc.home / n)}" for n in ("", "token", "secret.key", "agentspace.db") if (env.svc.home / n).exists())
     assert sorted(p.name for p in env.svc.home.iterdir()) == before  # nothing written
     assert env.svc.token not in str(d)
 
