@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- macOS launchd example. Edit paths, copy to ~/Library/LaunchAgents/, then: launchctl load <file> -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.agentspace</string>
+  <key>ProgramArguments</key><array><string>/Users/YOU/Documents/agent-space/scripts/start.sh</string></array>
+  <key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
+  <key>StandardErrorPath</key><string>/tmp/agentspace.err</string>
+</dict></plist>

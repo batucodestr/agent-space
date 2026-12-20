@@ -1,0 +1,69 @@
+# Builds the three installers on their own operating systems, smoke-tests each packaged app, and attaches them with SHA256SUMS
+# to a DRAFT GitHub release. A draft is not public: you review it and press "Publish release" yourself.
+# Trigger: push a tag like v1.0.0 (git tag v1.0.0 && git push origin v1.0.0), or run manually (builds only, no release).
+name: release
+on:
+  push: { tags: ["v*.*.*"] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-14, asset: Agent-Space-macOS.dmg }        # Apple Silicon (arm64). Intel Macs: not built yet.
+          - { os: windows-latest, asset: Agent-Space-Windows.exe }
+          - { os: ubuntu-22.04, asset: Agent-Space-Linux.sh }     # glibc 2.35+, x86_64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - uses: pnpm/action-setup@v4
+        with: { version: 10 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: build (macOS)
+        if: runner.os == 'macOS'
+        run: PYTHON=python bash packaging/build-macos.sh
+      - name: build (Linux)
+        if: runner.os == 'Linux'
+        run: PYTHON=python bash packaging/build-linux.sh
+      - name: build (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/build-windows.ps1
+      - name: smoke test (macOS app inside the DMG)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach release/Agent-Space-macOS.dmg -mountpoint /tmp/asdmg -nobrowse
+          python packaging/smoke_test.py "/tmp/asdmg/Agent Space.app/Contents/MacOS/agent-space"
+          hdiutil detach /tmp/asdmg
+      - name: smoke test (Linux installer -> installed app)
+        if: runner.os == 'Linux'
+        run: |
+          export HOME=$(mktemp -d)
+          sh release/Agent-Space-Linux.sh
+          python packaging/smoke_test.py "$HOME/.local/bin/agent-space"
+          sh release/Agent-Space-Linux.sh --uninstall
+      - name: smoke test (Windows exe)
+        if: runner.os == 'Windows'
+        run: python packaging/smoke_test.py release/Agent-Space-Windows.exe
+      - uses: actions/upload-artifact@v4
+        with: { name: "${{ matrix.asset }}", path: "release/${{ matrix.asset }}", if-no-files-found: error }
+  draft-release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: release, merge-multiple: true }
+      - run: cp INSTALL.md release/ && cd release && sha256sum Agent-Space-* INSTALL.md > SHA256SUMS && cat SHA256SUMS
+      - name: create draft release (not public until you publish it)
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --title "Agent Space $GITHUB_REF_NAME" --notes-file docs/release/NOTES.md \
+            release/Agent-Space-macOS.dmg release/Agent-Space-Windows.exe release/Agent-Space-Linux.sh release/SHA256SUMS release/INSTALL.md

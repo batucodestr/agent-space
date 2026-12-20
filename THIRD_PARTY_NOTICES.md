@@ -1,0 +1,24 @@
+# Üçüncü taraf bildirimleri
+
+## Kod ve tasarım referansları
+- Hermes-Virtual-Office3D (MIT, Copyright (c) 2026 Luke The Dev): yalnızca tasarım referansı; kaynak dosya kopyalanmadı.
+- clawd-on-desk (AGPL-3.0): kod kullanılmadı, yalnızca fikir olarak incelendi.
+- Ofis grafikleri ve karakterler bu depoda Canvas ile prosedürel olarak üretilen özgün koddur; harici sprite/görsel varlığı yoktur.
+
+## Çalışma zamanı bağımlılıkları (paketli sürüme gömülür)
+| Paket | Lisans |
+|---|---|
+| FastAPI, Starlette, Pydantic, Uvicorn, httpx, SQLAlchemy | MIT / BSD-3-Clause |
+| cryptography | Apache-2.0 veya BSD-3-Clause |
+| asyncssh | EPL-2.0 veya GPL-2.0-or-later (EPL-2.0 altında kullanılır) |
+| psutil | BSD-3-Clause |
+| keyring, jaraco.* | MIT |
+| secretstorage, jeepney (Linux) | BSD-3-Clause / MIT |
+| CPython (paketli sürüm) | PSF License |
+| PyInstaller önyükleyicisi | GPL-2.0 + önyükleyici istisnası (paketlenen uygulamanın lisansını etkilemez) |
+| React, React DOM, Zustand | MIT |
+| psycopg (yalnızca kaynak kurulumunda PostgreSQL için; masaüstü paketinde yok) | LGPL-3.0 |
+
+Paketlere dahil olmayan, kullanıcının kendisinin kurduğu araçlar: FFmpeg (LGPL/GPL, derlemeye göre), Piper TTS (MIT) ve ses modelleri (her modelin kendi lisansı vardır; bazıları ticari kullanıma kapalıdır. Agent Space hiçbir ses modelini varsayılan olarak indirmez).
+
+Sürüm başına kesin liste için: `pip-licenses` (backend) ve `pnpm licenses list --prod` (frontend).

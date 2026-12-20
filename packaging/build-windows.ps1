@@ -1,0 +1,10 @@
+# Builds release\Agent-Space-Windows.exe on Windows (or the windows-latest CI runner). UNSIGNED unless you sign it yourself.
+$ErrorActionPreference = "Stop"
+Set-Location (Join-Path $PSScriptRoot "..")
+python -m venv .build-venv
+.\.build-venv\Scripts\pip install -q -r apps\backend\requirements.txt "pyinstaller>=6.16"
+Push-Location apps\frontend; pnpm install --frozen-lockfile; pnpm build; Pop-Location
+.\.build-venv\Scripts\pyinstaller --noconfirm --clean --distpath build\dist --workpath build\work packaging\agent-space.spec
+New-Item -ItemType Directory -Force release | Out-Null
+Copy-Item build\dist\Agent-Space-Windows.exe release\Agent-Space-Windows.exe -Force
+Write-Host "OK: release\Agent-Space-Windows.exe (unsigned)"

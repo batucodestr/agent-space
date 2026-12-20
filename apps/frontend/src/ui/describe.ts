@@ -1,0 +1,25 @@
+import { agentNameById } from "./names";
+import type { Agent, BusEvent } from "../types";
+
+export const ST: Record<string, string> = { offline: "çevrimdışı", idle: "boşta", working: "çalışıyor", blocked: "engelli", waiting: "bekliyor" };
+const TS: Record<string, string> = { done: "tamamlandı", failed: "başarısız", cancelled: "iptal edildi", running: "çalışıyor", queued: "kuyrukta" };
+/** Human-readable line for a bus event. Only describes what the event really carries. */
+export function describe(ev: BusEvent, agents: Record<string, Agent>): { text: string; tone: "ok" | "warn" | "err" | "info" | "dim" } | null {
+  const who = ev.agent_id ? agentNameById(agents, ev.agent_id) : null; const p = ev.payload ?? {};
+  switch (ev.type) {
+    case "agent.status": return { text: `${who} artık ${ST[p.status] ?? p.status}${p.task ? `: ${String(p.task).slice(0, 60)}` : ""}`, tone: p.status === "working" ? "info" : p.status === "blocked" ? "err" : "dim" };
+    case "agent.created": return { text: `Ajan oluşturuldu: ${p.name ?? p.id}`, tone: "ok" };
+    case "agent.message": return { text: `${agentNameById(agents, p.from) ?? "siz"} → ${agentNameById(agents, p.to)}: mesaj`, tone: "info" };
+    case "tool.executed": return { text: `${who ?? "Ajan"} şunu çalıştırdı: ${p.tool}${p.ok ? "" : " (başarısız)"}`, tone: p.ok ? "ok" : "err" };
+    case "approval.requested": return { text: `${who ?? "Bir ajan"} onayınızı bekliyor`, tone: "warn" };
+    case "approval.resolved": return { text: `Onay ${p.approved === false || p.status === "rejected" ? "reddedildi" : "sonuçlandı"}`, tone: "dim" };
+    case "task.created": return { text: `Görev kuyruğa alındı${p.title ? `: ${p.title}` : ""}`, tone: "info" };
+    case "task.completed": return { text: `Görev ${TS[p.status] ?? p.status ?? "bitti"}${p.title ? `: ${p.title}` : ""}`, tone: p.status === "failed" ? "err" : "ok" };
+    case "file.changed": return { text: `Dosya değişikliği ${p.status ?? "önerildi"}${p.path ? `: ${String(p.path).split("/").pop()}` : ""}`, tone: "warn" };
+    case "terminal.output": return p.done ? { text: `Komut bitti (çıkış kodu ${p.exit_code ?? "?"})`, tone: p.exit_code === 0 ? "ok" : "err" } : null;
+    case "content.job": return { text: `İçerik işi ${p.status ?? "güncellendi"}${p.kind ? `: ${p.kind}` : ""}`, tone: p.status === "failed" ? "err" : "info" };
+    case "content.asset": return { text: `İçerik varlığı ${p.status ?? "oluşturuldu"}`, tone: "info" };
+    default: return null;
+  }
+}
+export const ago = (ts: number) => { const s = Math.max(0, Math.round(Date.now() / 1000 - ts)); return s < 60 ? `${s} sn` : s < 3600 ? `${Math.floor(s / 60)} dk` : `${Math.floor(s / 3600)} sa`; };

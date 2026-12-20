@@ -1,0 +1,10 @@
+# systemd user unit example: copy to ~/.config/systemd/user/, then `systemctl --user enable --now agent-space`
+[Unit]
+Description=Agent Space
+[Service]
+ExecStart=%h/agent-space/scripts/start.sh
+Restart=on-failure
+NoNewPrivileges=true
+PrivateTmp=true
+[Install]
+WantedBy=default.target

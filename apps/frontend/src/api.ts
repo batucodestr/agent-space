@@ -1,0 +1,14 @@
+export const getToken = () => sessionStorage.getItem("as_token") ?? "";
+export const setToken = (t: string) => sessionStorage.setItem("as_token", t.trim());
+export const clearToken = () => sessionStorage.removeItem("as_token");
+
+export async function api<T = any>(path: string, opts: RequestInit = {}): Promise<T> {
+  const r = await fetch(path, { ...opts, headers: { "content-type": "application/json", "X-Agent-Space-Token": getToken(), ...(opts.headers ?? {}) } });
+  const j = await r.json().catch(() => null);
+  if (r.status === 401) { clearToken(); location.reload(); }
+  if (!r.ok) throw new Error(j?.detail ?? r.statusText);
+  return j as T;
+}
+export const post = <T = any>(p: string, body?: unknown) => api<T>(p, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
+export const q = (o: Record<string, string | number | boolean | undefined>) =>
+  "?" + Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join("&");
