@@ -66,6 +66,20 @@ def owner_only(path: Path) -> bool:
     return bool(aces) and all(p.lower() == me for p, _ in aces)
 
 
+def make_private(path: Path) -> None:
+    """Call right after writing a secret file. POSIX files are already created 0600; on Windows the ACL is set
+    explicitly rather than trusting inheritance from the data folder."""
+    if WINDOWS:
+        restrict_to_owner(path)
+
+
+def describe_access(path: Path) -> str:
+    """Human/test-readable access summary: the mode on POSIX, the ACL entries on Windows."""
+    if not WINDOWS:
+        return oct(stat.S_IMODE(Path(path).stat().st_mode))
+    return f"user={_win_user()!r} acl={acl_principals(path)!r}"
+
+
 def kill_tree(proc, hard: bool = True) -> None:
     """Stop a child started with start_new_session=True (POSIX) and everything it started."""
     try:

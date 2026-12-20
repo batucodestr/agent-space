@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 from conftest import add_server, git, grant, remote_root, wait_run
-from app.oshelp import owner_only
+from app.oshelp import describe_access, owner_only
 
 # The test SSH server serves this machine's own filesystem and runs commands with its shell. On Windows that is NTFS
 # and cmd.exe, which a real VPS never is: remote paths are POSIX by design (remote.py uses posixpath).
@@ -18,7 +18,7 @@ def test_secrets_encrypted_and_never_returned(env, sshd):
     db = sqlite3.connect(str(env.tmp / "t.db"))
     blob = " ".join(str(r) for t in ("secrets", "servers", "audit_log") for r in db.execute(f"select * from {t}"))
     assert sshd.PASSWORD not in blob
-    assert owner_only(env.svc.home / "secret.key")
+    assert owner_only(env.svc.home / "secret.key"), describe_access(env.svc.home / "secret.key")
     assert env.svc.secrets.get(env.c.get(f"/api/servers/{sid}").json() and env.svc.remote.get(sid) and
                                __import__("sqlalchemy.orm", fromlist=["Session"]).Session(env.svc.engine).get(__import__("app.db", fromlist=["ServerRow"]).ServerRow, sid).secret_id)["password"] == sshd.PASSWORD
 

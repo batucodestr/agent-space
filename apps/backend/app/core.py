@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from .agents import AgentRegistry
 from .db import AgentRow, AuditRow, Base, RootRow, make_engine
 from .events import EventBus
-from .oshelp import owner_only, restrict_to_owner
+from .oshelp import make_private, owner_only, restrict_to_owner
 
 READ, WRITE, EXECUTE, ADMIN = 1, 2, 3, 4
 
@@ -247,8 +247,7 @@ class Services:
         with os.fdopen(fd, "w") as fh:
             fh.write(tok)
         os.replace(tmp, f)
-        if os.name == "nt":
-            restrict_to_owner(f)
+        make_private(f)
         self.token = tok
         self.audit.record("user", "auth.rotate_token", "token")
         return tok
@@ -261,4 +260,5 @@ class Services:
         fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w") as fh:
             fh.write(tok)
+        make_private(f)
         return tok

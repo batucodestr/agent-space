@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from .core import Conflict
 from .db import TaskRow, TaskUsageRow
+from .oshelp import make_private
 
 MODES = ("off", "block")
 
@@ -56,6 +57,7 @@ class Usage:
         with os.fdopen(fd, "w") as fh:
             json.dump(b, fh)
         os.replace(tmp, self.path)
+        make_private(self.path)
         self.svc.audit.record("user", "usage.budget", None, detail=b)
         return b
 

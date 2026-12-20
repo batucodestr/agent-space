@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from app.core import Services
 from app.main import create_app
-from app.oshelp import owner_only
+from app.oshelp import describe_access, owner_only
 
 
 def test_health_open_but_api_needs_token(env):

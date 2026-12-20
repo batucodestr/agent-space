@@ -10,7 +10,7 @@ from test_runtimes import llm, setup_project  # noqa: F401
 from fake_llm import oa_text
 
 from app.core import Services
-from app.oshelp import owner_only
+from app.oshelp import describe_access, owner_only
 
 
 class MemoryVault(KeyringBackend):
@@ -71,7 +71,7 @@ def test_usage_report_and_budget_blocks_new_tasks(env, fake):
     put = lambda **b: env.c.put("/api/usage/budget", json=b)  # noqa: E731
     assert put(mode="nope").status_code == 400 and put(mode="block").status_code == 400 and put(mode="block", monthly_tokens=0).status_code == 400
     assert put(mode="block", monthly_tokens=16).status_code == 200
-    assert owner_only(env.svc.home / "budget.json")
+    assert owner_only(env.svc.home / "budget.json"), describe_access(env.svc.home / "budget.json")
     r = run_task(env, pid)  # 16 used of 16: the next task is refused before it is created
     assert r.status_code == 409 and "limit" in r.json()["detail"]
     assert len(env.c.get("/api/tasks").json()) == 1
@@ -87,7 +87,7 @@ def test_diagnostics_are_read_only_and_complete(env):
         assert n in names, n
     assert all(x["status"] in ("ok", "warn", "err", "info") for x in d)
     assert [x for x in d if x["name"] == "Veritabanı"][0]["status"] == "ok"
-    assert [x for x in d if x["name"] == "Dosya izinleri"][0]["status"] == "ok"
+    assert [x for x in d if x["name"] == "Dosya izinleri"][0]["status"] == "ok", [x for x in d if x["name"] == "Dosya izinleri"]
     assert sorted(p.name for p in env.svc.home.iterdir()) == before  # nothing written
     assert env.svc.token not in str(d)
 
@@ -146,7 +146,7 @@ def test_sqlite_database_is_owner_only(env):
     db = Path(env.svc.engine.url.database)
     os.chmod(db, 0o644)
     Services(env.svc.home, db_url=env.svc.engine.url.render_as_string(hide_password=False))  # a restart tightens it again
-    assert owner_only(db)
+    assert owner_only(db), describe_access(db)
 
 
 def test_desktop_quit_only_in_packaged_app(env, monkeypatch):

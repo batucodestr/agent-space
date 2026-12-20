@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core import Services
 from app.main import create_app
-from app.oshelp import owner_only
+from app.oshelp import describe_access, owner_only
 
 
 def test_audit_chain_detects_edit_and_delete(env):
