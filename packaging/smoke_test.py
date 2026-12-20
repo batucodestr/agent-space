@@ -33,7 +33,7 @@ def check(ok, msg):
 def req(path, method="GET", token=None):
     r = urllib.request.Request(B + path, method=method, headers={"X-Agent-Space-Token": token} if token else {})
     try:
-        with urllib.request.urlopen(r, timeout=60)  # /api/system and diagnostics probe several tools; slow on CI Windows as x:
+        with urllib.request.urlopen(r, timeout=60) as x:  # /api/system and diagnostics probe several tools; slow on CI Windows
             body = x.read()
             return x.status, body
     except urllib.error.HTTPError as e:
