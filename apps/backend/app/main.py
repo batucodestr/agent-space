@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hmac
+import re
 import time
 import os
 from contextlib import asynccontextmanager
@@ -17,7 +18,8 @@ from pydantic import BaseModel
 
 from . import dispatch, system
 from .agents import SEED, AgentConfig
-from .core import AccessDenied, Conflict, Services
+from .core import READ, WRITE, AccessDenied, Conflict, Services
+from .projects import SKIP_DIRS
 from .events import Event
 from .remote import HostKeyChanged, HostKeyUnknown, RemoteError
 import asyncssh
@@ -120,6 +122,28 @@ class AgentAIIn(BaseModel):
 class DispatchIn(BaseModel):
     text: str
     project_id: str | None = None
+    mode: Literal["auto", "direct", "orchestrator"] = "auto"
+
+
+class IntegrationIn(BaseModel):
+    values: dict = {}
+    policy: Literal["off", "ask", "auto"] | None = None
+    enabled: bool | None = None
+
+
+class HookIn(BaseModel):
+    text: str
+    title: str | None = None
+    mode: Literal["auto", "direct", "orchestrator"] = "orchestrator"
+
+
+class DispatchRunIn(BaseModel):
+    text: str
+    agent_id: str
+    project_id: str | None = None
+    folder_path: str | None = None  # a folder named in the chat: registered as a project (created first if it does not exist)
+    assign: list[str] = []
+    title: str | None = None
 
 
 class MessageIn(BaseModel):
@@ -340,6 +364,21 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
     async def ai_provider_test(pid: str) -> dict:
         return await svc.aiproviders.test(pid)
 
+    @app.get("/api/claude-signin/status")
+    def claude_signin_status() -> dict:
+        from . import claude_signin
+        return claude_signin.status()
+
+    @app.post("/api/claude-signin/login")
+    def claude_signin_login() -> dict:
+        from . import claude_signin
+        try:
+            out = claude_signin.start_login()
+        except FileNotFoundError:
+            raise HTTPException(409, "ant CLI kurulu değil: önce kurun (brew install anthropics/tap/ant)")
+        svc.audit.record("user", "claude_signin.login_started", "ant")
+        return out
+
     @app.get("/api/ai-providers/{pid}/models")
     async def ai_provider_models(pid: str) -> list[dict]:
         from .aiproviders import ProviderError
@@ -389,7 +428,57 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
     @app.post("/api/dispatch/plan")
     def dispatch_plan(b: DispatchIn) -> dict:
         """Plan only (category, department, agent, project). Nothing is created; the UI asks the user, then calls POST /api/tasks."""
-        return dispatch.plan(b.text, svc.registry.list(), svc.projects.list(), svc.runner.view, b.project_id)
+        return dispatch.plan(b.text, svc.registry.list(), svc.projects.list(), svc.runner.view, b.project_id, b.mode, _find_folder)
+
+    def _find_folder(name: str) -> dict | None:
+        """A folder the user named in the chat, searched only inside authorized roots (2 levels deep). If it does not exist,
+        propose creating it in the first root that grants write access."""
+        if not re.fullmatch(r"[\w.\-]{2,64}", name) or name in (".", ".."):
+            return None
+        roots = svc.perms.roots()
+        for root, _ in roots:
+            if root.name.lower() == name.lower():
+                return dict(path=str(root), exists=True)
+            try:
+                subdirs = [d for d in sorted(root.iterdir()) if d.is_dir() and not d.name.startswith(".") and d.name not in SKIP_DIRS][:300]
+            except OSError:
+                subdirs = []
+            for cand in [root / name, *(d / name for d in subdirs)]:
+                try:
+                    if cand.is_dir():
+                        return dict(path=str(cand), exists=True)
+                except OSError:
+                    continue
+        writable = [r for r, lvl in roots if lvl >= WRITE]
+        return dict(path=str(writable[0] / name), exists=False) if writable else None
+
+    @app.post("/api/dispatch/run", status_code=201)
+    async def dispatch_run(b: DispatchRunIn) -> dict:
+        """The user confirmed a plan in the office chat: register the named folder as a project if needed, assign the agent
+        (and the orchestrator's team) to it, then queue the task through the normal runner (permissions/approvals unchanged)."""
+        return _run_plan(b)
+
+    def _run_plan(b: DispatchRunIn) -> dict:
+        project = svc.projects.get(b.project_id) if b.project_id else None
+        if b.project_id and project is None:
+            raise FileNotFoundError(b.project_id)
+        if project is None:
+            if not b.folder_path:
+                raise ValueError("choose a project or name a folder")
+            p = Path(b.folder_path)
+            if not p.exists():
+                parent = svc.perms.resolve(str(p.parent), WRITE)
+                if not re.fullmatch(r"[\w.\-]{2,64}", p.name):
+                    raise ValueError("invalid folder name")
+                (parent / p.name).mkdir()
+                svc.audit.record("user", "fs.mkdir", str(parent / p.name), detail={"via": "office_chat"})
+            real = svc.perms.resolve(str(p), READ)
+            project = next((x for x in svc.projects.list() if x["server_id"] is None and Path(x["path"]) == real), None) or svc.projects.add(str(real))
+        want = [a for a in dict.fromkeys([b.agent_id, *b.assign]) if svc.registry.get(a)]
+        if any(a not in project["agent_ids"] for a in want):
+            project = svc.projects.set_agents(project["id"], [*project["agent_ids"], *want])
+        task = svc.runner.queue(b.agent_id, b.text, project["id"], b.title)
+        return dict(task=task, project=project)
 
     @app.get("/api/tasks")
     def list_tasks(agent_id: str | None = None, status: str | None = None, parent_id: str | None = None) -> list[dict]:
@@ -406,7 +495,59 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
     @app.get("/api/inbox")
     def approvals_inbox() -> dict:
         """Everything waiting for a human decision, in one place."""
-        return {"commands": svc.exec.approvals("pending"), "changes": svc.files.changes("pending")}
+        return {"commands": svc.exec.approvals("pending"), "changes": svc.files.changes("pending"),
+                "integrations": svc.integrations.actions("pending")}
+
+    # ---- integrations ---------------------------------------------------------------------
+    @app.get("/api/integrations")
+    def integrations_list() -> list[dict]:
+        return svc.integrations.list()
+
+    @app.put("/api/integrations/{iid}")
+    def integrations_save(iid: str, b: IntegrationIn) -> dict:
+        return svc.integrations.save(iid, b.values, b.policy, b.enabled)
+
+    @app.delete("/api/integrations/{iid}")
+    def integrations_delete(iid: str) -> dict:
+        return svc.integrations.delete(iid)
+
+    @app.post("/api/integrations/{iid}/test")
+    async def integrations_test(iid: str) -> dict:
+        return await svc.integrations.test(iid)
+
+    @app.post("/api/integrations/{iid}/rotate")
+    def integrations_rotate(iid: str) -> dict:
+        return svc.integrations.rotate_hook(iid)
+
+    @app.get("/api/integration-actions")
+    def integration_actions(status: str | None = None) -> list[dict]:
+        return svc.integrations.actions(status)
+
+    @app.post("/api/integration-actions/{aid}/approve")
+    async def integration_approve(aid: str) -> dict:
+        return await svc.integrations.resolve(aid, True)
+
+    @app.post("/api/integration-actions/{aid}/reject")
+    async def integration_reject(aid: str) -> dict:
+        return await svc.integrations.resolve(aid, False)
+
+    @app.post("/hooks/{token}", status_code=201)
+    async def incoming_hook(token: str, b: HookIn) -> dict:
+        """Incoming webhook (not under /api: it carries its own secret in the path instead of the UI token). The request becomes an
+        office-chat task for the orchestrator in the project chosen for the trigger. Only reachable on this machine (127.0.0.1)."""
+        target = svc.integrations.hook_target(token)
+        if target is None:
+            svc.audit.record("unknown", "hook.denied", "/hooks/…", "denied")
+            raise HTTPException(404, "unknown hook")
+        pid = target.get("project_id")
+        if not pid or svc.projects.get(pid) is None:
+            raise HTTPException(409, "the trigger has no valid project: choose one in Integrations")
+        p = dispatch.plan(b.text, svc.registry.list(), svc.projects.list(), svc.runner.view, pid, b.mode, None)
+        if not p.get("agent_id"):
+            raise HTTPException(409, p.get("message", "no agent for this task"))
+        svc.audit.record("hook", "hook.task", pid, detail={"agent": p["agent_id"]})
+        out = _run_plan(DispatchRunIn(text=b.text, agent_id=p["agent_id"], project_id=pid, assign=p.get("assign") or [], title=b.title))
+        return dict(task_id=out["task"]["id"], agent_id=p["agent_id"], team=p.get("team"), status=out["task"]["status"])
 
     @app.get("/api/tasks/{tid}")
     def get_task(tid: str) -> dict:

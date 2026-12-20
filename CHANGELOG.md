@@ -4,6 +4,12 @@ Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
 ## [1.0.0] - yayınlanmadı
 ### Eklendi
+- **Orkestratör öncelikli ofis sohbeti:** görev varsayılan olarak CEO / Orkestratöre gider; orkestratör işi bölüp projedeki ekibe `delegate_task` ile dağıtır (sistem talimatında ekip listesi). "Doğrudan uzman" moduna geçilebilir. Türü anlaşılamayan ya da birden çok departmanı ilgilendiren görevler her iki modda da orkestratöre düşer; artık "anlayamadım" diye reddedilmez.
+- Sohbette klasör tanıma: "deneme klasörüne …" gibi bir ifade izin verilen klasörlerde (2 seviye) aranır; yoksa yazma izinli ilk klasörde oluşturulmak üzere önerilir. Onaylayınca tek adımda proje olarak eklenir, ajan + ekip atanır ve görev kuyruğa girer (`POST /api/dispatch/run`).
+- Yönlendirici anahtar kelimeleri kelime başında eşleşir ("build" içindeki "ui" artık tasarım sayılmaz) ve programlama dilleri / "uygulama", "hesap makinesi", "bot", "site" gibi ifadeleri tanır.
+- **Claude hesabıyla anahtarsız giriş:** Ayarlar › AI Sağlayıcıları'nda "Claude ile giriş yap" düğmesi Anthropic'in resmi `ant` CLI'ı ile tarayıcıda oturum açar (`ant auth login`). Agent Space şifre ya da kalıcı anahtar görmez/saklamaz; her çağrıda kısa ömürlü erişim token'ını CLI'dan alır (`Authorization: Bearer`). Claude Code ön ayarı artık API anahtarı aktarmaz; kullanıcının Claude Code'daki kendi oturumunu kullanır.
+- **Entegrasyonlar ekranı** (16 bağlantı): Slack, Discord, Microsoft Teams, Telegram, ntfy, e-posta (SMTP), GitHub, GitLab, Linear, Jira, Notion, Tavily ve Brave web araması, web sayfası okuyucu, giden webhook (n8n/Zapier/Make) ve gelen webhook görev tetikleyicisi. Anahtarlar şifreli kasada, yalnızca maskeli gösterilir; her "test" gerçek bir çağrıdır.
+- Ajan erişim politikası (entegrasyon başına): **Onayla** (varsayılan: okuma serbest, dışarıya gönderen her işlem Onaylar ekranında bekler), **Otomatik**, **Kapalı**. Onaylanan işlemin sonucu ajana mesaj olarak döner.
 - Masaüstü paketleri: macOS DMG, Windows EXE, Linux kendi kendini açan SH (PyInstaller; imzasız). Tarayıcı otomatik açılır ve oturum kendiliğinden açılır; arayüzde "Agent Space'i kapat".
 - İşletim sistemi anahtar kasası: ana şifreleme anahtarı Keychain / Credential Manager / Secret Service'e doğrulamalı olarak taşınabilir ve geri alınabilir. Sessiz geri dönüş yok.
 - Kullanım ve Maliyet sayfasının arka ucu (`/api/usage`, `/api/usage/budget`): ajan, sağlayıcı, model, gün ve ay bazında sağlayıcının bildirdiği token/maliyet; aylık bütçe limiti yeni görevi engeller.

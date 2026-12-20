@@ -5,17 +5,24 @@ import { Diff, Err, Intro, btn, card, danger, mono, page } from "./kit";
 
 export default function Approvals() {
   const last = useStore((s) => s.events[0]?.id);
-  const [box, setBox] = useState<{ commands: any[]; changes: any[] }>({ commands: [], changes: [] }); const [err, setErr] = useState<string | null>(null);
+  const [box, setBox] = useState<{ commands: any[]; changes: any[]; integrations?: any[] }>({ commands: [], changes: [], integrations: [] }); const [err, setErr] = useState<string | null>(null);
   const load = () => api("/api/inbox").then(setBox).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, [last]);
   const act = (p: string) => post(p).then(() => { setErr(null); load(); }).catch((e) => { setErr(e.message); load(); });
   const who = (a: string) => (a === "user" ? "siz" : a.replace("agent:", ""));
   return (
     <div style={page}>
-      <Intro>Ajanlar riskli bir komut çalıştırmak ya da bir dosyayı değiştirmek istediğinde önce buraya düşer. Hiçbir şey siz onaylamadan çalışmaz. Komutu ve farkı okuyup onaylayın ya da reddedin.</Intro>
-      <h2 style={{ margin: 0 }}>Kararınızı bekleyenler ({box.commands.length + box.changes.length})</h2>
+      <Intro>Ajanlar riskli bir komut çalıştırmak, bir dosyayı değiştirmek ya da bir entegrasyon üzerinden dışarıya bir şey göndermek (Slack mesajı, GitHub issue…) istediğinde önce buraya düşer. Hiçbir şey siz onaylamadan çalışmaz. Komutu ve farkı okuyup onaylayın ya da reddedin.</Intro>
+      <h2 style={{ margin: 0 }}>Kararınızı bekleyenler ({box.commands.length + box.changes.length + (box.integrations?.length ?? 0)})</h2>
       <Err e={err} />
-      {box.commands.length + box.changes.length === 0 && <div style={{ color: "var(--text-3)" }}>Bekleyen bir şey yok.</div>}
+      {(box.integrations ?? []).map((a) => (
+        <div key={a.id} style={{ ...card, borderColor: "var(--accent-border)" }}>
+          <b>Entegrasyon: {a.label}</b> <span style={{ color: "var(--text-2)", fontSize: 12 }}>isteyen: {who(a.actor)} · işlem: {a.action}</span>
+          <pre style={{ ...mono, margin: "6px 0", whiteSpace: "pre-wrap", maxHeight: 220, overflow: "auto" }}>{JSON.stringify(a.args, null, 2)}</pre>
+          <div style={{ display: "flex", gap: 8 }}><button style={btn} onClick={() => act(`/api/integration-actions/${a.id}/approve`)}>Onayla ve gönder</button><button style={danger} onClick={() => act(`/api/integration-actions/${a.id}/reject`)}>Reddet</button></div>
+        </div>
+      ))}
+      {box.commands.length + box.changes.length + (box.integrations?.length ?? 0) === 0 && <div style={{ color: "var(--text-3)" }}>Bekleyen bir şey yok.</div>}
       {box.commands.map((a) => (
         <div key={a.id} style={{ ...card, borderColor: "var(--warn-border)" }}>
           <b>Komut</b> <span style={{ color: "var(--text-2)", fontSize: 12 }}>isteyen: {who(a.actor)}{a.kind.startsWith("remote:") ? ` · sunucu ${a.kind.slice(7)}` : ""} · işaretlenme nedeni: {a.reasons.join(", ")}</span>

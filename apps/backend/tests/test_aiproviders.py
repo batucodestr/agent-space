@@ -18,7 +18,7 @@ def fake(env, llm, monkeypatch):
 
 def test_no_key_by_default_and_nothing_usable(env):
     r = env.c.get("/api/ai-providers").json()
-    assert [p["id"] for p in r] == ["openai", "gemini", "anthropic", "openrouter"]
+    assert [p["id"] for p in r] == ["openai", "gemini", "anthropic", "openrouter", "claude_account"]
     assert all(not p["has_key"] and not p["verified"] for p in r)
     assert env.c.post("/api/ai-providers/openai/test").status_code == 200  # no key: reports the error, does not crash
     assert env.c.get("/api/ai-providers/openai/models").status_code == 502  # no key: refuses, never falls back to another key

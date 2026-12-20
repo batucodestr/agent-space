@@ -11,7 +11,8 @@ Kendi bilgisayarınızda çalışan, **kendi AI API anahtarınızla** (OpenAI, G
 ## Ne yapar, ne yapmaz (dürüst özet)
 - Ajanlar yalnızca sizin bağladığınız sağlayıcı ve modelle çalışır. Anahtar yoksa ajan çevrimdışı kalır; gizli bir yedek anahtar yoktur.
 - Ofisteki karakterlerin durumu (boşta, çalışıyor, onay bekliyor, hata, tamamlandı) gerçek backend olaylarından gelir; sahte aktivite yoktur.
-- Ofis sohbeti görevi **kural tabanlı** bir yönlendiriciyle departmana/ajana önerir, onayınızla gerçek göreve dönüştürür.
+- Ofis sohbeti görevi **kural tabanlı** bir yönlendiriciyle varsayılan olarak **orkestratöre** (CEO ajanı) verir; orkestratör işi bölüp projedeki ekibe dağıtır. Mesajda geçen klasör adı ("deneme klasörüne …") bulunur ya da oluşturulur. Her şey onayınızla gerçek göreve dönüşür.
+- **Entegrasyonlar:** Slack, Discord, Teams, Telegram, ntfy, e-posta, GitHub, GitLab, Linear, Jira, Notion, Tavily/Brave arama, web okuyucu, giden/gelen webhook. Dışarıya gönderen ajan işlemleri varsayılan olarak onayınızı bekler.
 - Komut çalıştırma ve dosya değişiklikleri izin seviyelerine ve onaya bağlıdır; ajanlar yalnızca izin verdiğiniz klasörlere erişir.
 - İçerik Stüdyosu videosu "durağan görsellere FFmpeg yakınlaştırma" ile yapılır; **yapay zekâ videosu değildir** ve öyle etiketlenir.
 

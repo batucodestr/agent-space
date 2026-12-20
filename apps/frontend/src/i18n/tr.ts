@@ -17,6 +17,7 @@ export const tr = {
   "nav.servers": "Sunucular", "nav.servers.sub": "SSH ve VPS bağlantıları",
   "nav.usage": "Kullanım ve Maliyet", "nav.usage.sub": "Token tüketimi, sağlayıcı bazında kullanım ve bütçe limiti",
   "nav.diagnostics": "Sistem Tanılama", "nav.diagnostics.sub": "Python, veritabanı, izinler ve bağlantı kontrolü",
+  "nav.integrations": "Entegrasyonlar", "nav.integrations.sub": "Slack, GitHub, Notion, Telegram, web araması ve daha fazlası: ajanlarınıza yeni yetenekler",
   "nav.settings": "Ayarlar", "nav.settings.sub": "AI sağlayıcı anahtarları, klasör izinleri, güvenlik",
   "nav.menu": "Ana menü",
   "shell.backend": "Backend", "shell.connected": "bağlı", "shell.reconnecting": "yeniden bağlanıyor…",

@@ -52,11 +52,11 @@ function Detail({ id }: { id: string }) {
           {rt?.config?.provider_ref ? `Şu an: ${provs?.find((p) => p.id === rt.config.provider_ref)?.label ?? rt.config.provider_ref} · ${rt.config.model} · ${rt.verified ? "doğrulandı" : "DOĞRULANMADI"}` : "Bu ajan için sağlayıcı seçilmedi: ajan çevrimdışı kalır."}
           {rt?.config?.provider_ref && rt.config.temperature != null ? ` · sıcaklık ${rt.config.temperature}` : ""}
         </div>
-        {provs && !provs.some((p) => p.has_key) && <div style={{ fontSize: 12.5, color: "var(--warn)" }}>Önce Ayarlar › AI Sağlayıcıları bölümünden kendi API anahtarınızı ekleyin. Geliştiricinin anahtarları kullanılmaz.</div>}
+        {provs && !provs.some((p) => p.has_key) && <div style={{ fontSize: 12.5, color: "var(--warn)" }}>Önce Ayarlar › AI Sağlayıcıları bölümünden Claude hesabınızla giriş yapın ya da kendi API anahtarınızı ekleyin. Geliştiricinin anahtarları kullanılmaz.</div>}
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           <select aria-label="AI sağlayıcısı" style={input} value={ai.provider_id} onChange={(e) => setAi({ ...ai, provider_id: e.target.value, model: provs?.find((p) => p.id === e.target.value)?.default_model ?? "" })}>
             <option value="" disabled>Sağlayıcı seçin</option>
-            {provs?.map((p) => <option key={p.id} value={p.id} disabled={!p.has_key}>{p.label}{p.has_key ? "" : " (anahtar yok)"}</option>)}
+            {provs?.map((p) => <option key={p.id} value={p.id} disabled={!p.has_key}>{p.label}{p.has_key ? "" : p.signin ? " (giriş yapılmadı)" : " (anahtar yok)"}</option>)}
           </select>
           <select aria-label="Model" style={{ ...input, minWidth: 220 }} value={ai.model} disabled={!ai.provider_id} onChange={(e) => setAi({ ...ai, model: e.target.value })}>
             <option value="" disabled>{ai.provider_id ? (models.length ? "Model seçin" : "Modeller yükleniyor…") : "Önce sağlayıcı seçin"}</option>

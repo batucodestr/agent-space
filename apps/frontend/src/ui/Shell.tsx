@@ -7,7 +7,7 @@ import { useT, type Key } from "../i18n";
 type View = ReturnType<typeof useStore.getState>["view"];
 export const NAV: { group: Key; items: { id: View; icon: IconName }[] }[] = [
   { group: "nav.group.workspace", items: [{ id: "office", icon: "office" }, { id: "dashboard", icon: "dashboard" }, { id: "agents", icon: "users" }, { id: "tasks", icon: "tasks" }, { id: "approvals", icon: "shield" }, { id: "comms", icon: "message" }] },
-  { group: "nav.group.production", items: [{ id: "content", icon: "film" }, { id: "projects", icon: "folder" }, { id: "files", icon: "file" }] },
+  { group: "nav.group.production", items: [{ id: "content", icon: "film" }, { id: "projects", icon: "folder" }, { id: "files", icon: "file" }, { id: "integrations", icon: "plug" }] },
   { group: "nav.group.infra", items: [{ id: "terminal", icon: "terminal" }, { id: "servers", icon: "server" }, { id: "usage", icon: "dashboard" }, { id: "diagnostics", icon: "shield" }, { id: "settings", icon: "settings" }] },
 ];
 export const titleOf = (v: View, t: ReturnType<typeof useT>) => ({ label: t(`nav.${v}` as Key), sub: t(`nav.${v}.sub` as Key) });
@@ -15,7 +15,7 @@ export const titleOf = (v: View, t: ReturnType<typeof useT>) => ({ label: t(`nav
 /** Pending approvals = commands + file edits waiting for a human (real backend count). */
 export function useWaiting() {
   const last = useStore((s) => s.events[0]?.id); const [n, setN] = useState(0);
-  useEffect(() => { api("/api/inbox").then((b) => setN(b.commands.length + b.changes.length)).catch(() => {}); }, [last]);
+  useEffect(() => { api("/api/inbox").then((b) => setN(b.commands.length + b.changes.length + (b.integrations?.length ?? 0))).catch(() => {}); }, [last]);
   return n;
 }
 

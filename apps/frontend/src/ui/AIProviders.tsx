@@ -3,10 +3,10 @@ import { api, post } from "../api";
 import { useStore } from "../store";
 import { Err, btn, card, danger, input, mono, primary } from "./kit";
 
-export type Prov = { id: string; label: string; key_url: string; has_key: boolean; masked_key: string | null; default_model: string | null; verified: boolean; last_error: string | null; last_tested: number | null };
+export type Prov = { id: string; label: string; key_url: string; has_key: boolean; signin?: boolean; masked_key: string | null; default_model: string | null; verified: boolean; last_error: string | null; last_tested: number | null };
 type Model = { id: string; name: string };
 
-export const NOTICE = "Agent Space'i kullanmak için kendi AI sağlayıcınızı bağlayın. Kendi API anahtarınızı kullanırsınız; Agent Space geliştiricisinin API anahtarları veya kredileri kullanılmaz.";
+export const NOTICE = "Agent Space'i kullanmak için kendi AI sağlayıcınızı bağlayın: Claude hesabınızla anahtarsız giriş yapın ya da kendi API anahtarınızı ekleyin. Agent Space geliştiricisinin anahtarları veya kredileri kullanılmaz.";
 
 export function useProviders() {
   const [list, setList] = useState<Prov[] | null>(null);
@@ -35,6 +35,65 @@ export function UsageLine({ usage }: { usage?: { provider: string; model: string
     <div style={{ fontSize: 11, color: "var(--text-3)" }}>
       Kullanılan: {usage.provider} · {usage.model ?? "model ?"} · {tok ? `${usage.input_tokens} giriş + ${usage.output_tokens} çıkış token` : "sağlayıcı token bilgisi vermedi"}
       {usage.cost_usd != null ? ` · ≈ $${usage.cost_usd.toFixed(4)} (sağlayıcının bildirdiği)` : " · maliyet bilgisi yok"}
+    </div>
+  );
+}
+
+type SigninStatus = { installed: boolean; signed_in: boolean; workspace: string | null; install: Record<string, string> };
+
+/** Keyless: the user signs in to their Claude account in the browser through Anthropic's official `ant` CLI. No key is typed or stored. */
+function ClaudeSigninCard({ p, reload }: { p: Prov; reload: () => void }) {
+  const [st, setSt] = useState<SigninStatus | null>(null); const [busy, setBusy] = useState(""); const [err, setErr] = useState<string | null>(null); const [note, setNote] = useState<string | null>(null);
+  const [models, setModels] = useState<Model[]>([]); const [model, setModel] = useState(p.default_model ?? ""); const [cc, setCc] = useState<boolean | null>(null);
+  const check = () => api<SigninStatus>("/api/claude-signin/status").then((s) => { setSt(s); return s; });
+  const loadModels = () => api<Model[]>(`/api/ai-providers/${p.id}/models`).then(setModels).catch(() => setModels([]));
+  useEffect(() => { check().then((s) => { if (s.signed_in) { loadModels(); if (!p.verified) post(`/api/ai-providers/${p.id}/test`).then(reload).catch(() => {}); } }).catch((e) => setErr(e.message));
+    api("/api/runtimes").then((r) => setCc(!!r.cli_presets?.claude_code?.installed)).catch(() => {}); }, []); // eslint-disable-line
+  const login = async () => {
+    setBusy("login"); setErr(null); setNote("Tarayıcınızda Claude giriş sayfası açıldı. Giriş yapıp bir çalışma alanı seçin; bu ekran kendiliğinden güncellenir.");
+    try {
+      await post("/api/claude-signin/login");
+      for (let i = 0; i < 90; i++) { // up to ~3 minutes
+        await new Promise((r) => setTimeout(r, 2000));
+        const s = await check();
+        if (s.signed_in) { const t = await post(`/api/ai-providers/${p.id}/test`); reload(); await loadModels(); setNote(t.verified ? "Claude hesabınız bağlandı. Şimdi varsayılan modeli seçin ve Ajanlar ekranında bu bağlantıyı kullanın." : null); if (!t.verified) setErr(t.last_error); return; }
+      }
+      setNote(null); setErr("Giriş tamamlanmadı. Tarayıcıdaki adımları bitirip yeniden deneyin.");
+    } catch (e: any) { setNote(null); setErr(e.message); } finally { setBusy(""); }
+  };
+  const on = !!st?.signed_in;
+  return (
+    <div className="signin-card">
+      <div className="row" style={{ flexWrap: "wrap" }}>
+        <span className="integ-logo" style={{ width: 40, height: 40, background: "linear-gradient(135deg,#d97757,#c15f3c)" }}>C</span>
+        <div style={{ flex: 1, minWidth: 200 }}>
+          <b style={{ fontSize: 15 }}>Claude hesabıyla bağlan</b> <span className="chip ok" style={{ marginLeft: 6 }}>API anahtarı gerekmez</span>
+          <div className="muted">Tarayıcıda Claude hesabınıza giriş yaparsınız; Agent Space hiçbir şifre ya da anahtar görmez. Anthropic'in resmi <code>ant</code> aracı kısa ömürlü bir oturum anahtarı tutar ve gerektiğinde yeniler.</div>
+        </div>
+        <span className={"chip " + (on ? "ok" : st && !st.installed ? "warn" : "")}>{st === null ? "Kontrol ediliyor…" : on ? `Bağlı${st.workspace ? " · " + st.workspace : ""}` : st.installed ? "Giriş yapılmadı" : "ant kurulu değil"}</span>
+      </div>
+      {st && !st.installed && (
+        <div className="install">
+          <div className="muted">Bir kez kurmanız yeter (Terminal'de çalıştırın), sonra "Kontrol et"e basın:</div>
+          <code>{st.install.brew}</code><span className="muted small">ya da</span><code>{st.install.curl}</code>
+        </div>
+      )}
+      <div className="row" style={{ flexWrap: "wrap" }}>
+        {st?.installed && !on && <button className="primary-btn" disabled={!!busy} onClick={login}>{busy === "login" ? "Tarayıcıda giriş bekleniyor…" : "Claude ile giriş yap"}</button>}
+        <button className="ghost-btn" disabled={!!busy} onClick={() => { setErr(null); check().then((s) => { if (s.signed_in) return post(`/api/ai-providers/${p.id}/test`).then(() => { reload(); loadModels(); }); }).catch((e) => setErr(e.message)); }}>Kontrol et</button>
+        {on && (
+          <select aria-label="Claude varsayılan model" style={{ ...input, minWidth: 220 }} value={model} disabled={!models.length}
+            onChange={(e) => { setModel(e.target.value); api(`/api/ai-providers/${p.id}`, { method: "PUT", body: JSON.stringify({ default_model: e.target.value }) }).then(reload).catch((x) => setErr(x.message)); }}>
+            <option value="" disabled>{models.length ? "Varsayılan model seçin" : "Modeller yükleniyor…"}</option>
+            {models.map((m) => <option key={m.id} value={m.id}>{m.id}</option>)}
+          </select>
+        )}
+      </div>
+      {note && <div style={{ fontSize: 12.5, color: "var(--ok)" }}>{note}</div>}
+      <Err e={err} />
+      <div className="muted small">
+        Kullanım, giriş yaptığınız Claude Console çalışma alanına yazılır. Claude Pro/Max aboneliğinizi kullanmak isterseniz: Claude Code'u kendiniz kurup içinde giriş yapın, sonra Ajanlar ekranında çalışma ortamı olarak <b>cli › claude_code</b> seçin{cc === null ? "" : cc ? " (Claude Code bu bilgisayarda kurulu)." : " (Claude Code bu bilgisayarda bulunamadı)."}
+      </div>
     </div>
   );
 }
@@ -81,16 +140,19 @@ export default function AIProviders() {
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <div style={{ ...card, display: "grid", gap: 6 }}>
-        <b>AI Sağlayıcıları (kendi anahtarınızı getirin)</b>
+        <b>AI Sağlayıcıları</b>
         <div style={{ fontSize: 13, color: "var(--text-2)" }}>{NOTICE}</div>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "var(--text-2)", display: "grid", gap: 2 }}>
+          <li>En kolayı: Claude hesabınızla giriş yapın, anahtar kopyalamanız gerekmez.</li>
           <li>Anahtarlar bu bilgisayarda şifreli saklanır; arayüze geri gönderilmez, günlüklere yazılmaz, GitHub'a gitmez. Her kurulumun kendi anahtar deposu vardır.</li>
           <li>Yapay zekâ çağrıları doğrudan sağlayıcınızın kendi hesabınıza ait kotasından yapılır. Kullanım ve maliyet sizin hesabınıza yazılır; sağlayıcınızın limitlerini aşabilirsiniz.</li>
           <li>Anahtarı olmayan bir sağlayıcı hiçbir koşulda kullanılmaz. Anahtarı silerseniz ona bağlı ajanlar çevrimdışı olur.</li>
         </ul>
       </div>
       {list === null && <div style={{ color: "var(--text-3)" }}>Yükleniyor…</div>}
-      {list?.map((p) => <ProviderCard key={p.id} p={p} reload={reload} />)}
+      {list?.filter((p) => p.signin).map((p) => <ClaudeSigninCard key={p.id} p={p} reload={reload} />)}
+      {list && <div className="muted" style={{ marginTop: 4 }}>…ya da bir sağlayıcının API anahtarını ekleyin:</div>}
+      {list?.filter((p) => !p.signin).map((p) => <ProviderCard key={p.id} p={p} reload={reload} />)}
     </div>
   );
 }

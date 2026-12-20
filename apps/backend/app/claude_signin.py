@@ -1,0 +1,91 @@
+"""Keyless "sign in with your Claude account" through Anthropic's official `ant` CLI.
+
+`ant auth login` opens the browser, the user signs in to their Claude Console account and picks a workspace; the CLI stores a short-lived,
+workspace-scoped OAuth token on this machine. Agent Space never sees a password or a long-lived key: before each call it asks the CLI for the
+current access token (`ant auth print-credentials --access-token`, which renews it when needed) and sends it as `Authorization: Bearer`.
+Docs: https://platform.claude.com/docs/en/manage-claude/authentication#sign-in-with-the-cli
+"""
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+INSTALL = {
+    "brew": "brew install anthropics/tap/ant",
+    "curl": "curl -fsSL https://platform.claude.com/install/ant.sh | sh",
+}
+_EXTRA_PATHS = ["/opt/homebrew/bin", "/usr/local/bin", str(Path.home() / ".local/bin"), str(Path.home() / "go/bin"), str(Path.home() / ".ant/bin")]
+_cache: dict = {"ts": 0.0, "token": None}
+TOKEN_TTL = 120  # seconds we reuse a token before asking the CLI again (it is valid much longer and the CLI renews it)
+
+
+def ant_path() -> str | None:
+    path = os.environ.get("PATH", "") + os.pathsep + os.pathsep.join(_EXTRA_PATHS)
+    return shutil.which("ant", path=path)
+
+
+def _env() -> dict:
+    # an API key or token in the environment would win over the sign-in (credential precedence): leave them out
+    return {k: v for k, v in os.environ.items() if k not in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN")}
+
+
+def _run(args: list[str], timeout: float = 20) -> subprocess.CompletedProcess:
+    exe = ant_path()
+    if exe is None:
+        raise FileNotFoundError("ant")
+    return subprocess.run([exe, *args], capture_output=True, text=True, timeout=timeout, env=_env(), stdin=subprocess.DEVNULL)
+
+
+def access_token(force: bool = False) -> str | None:
+    """Current access token, or None when the CLI is missing or nobody is signed in."""
+    if not force and _cache["token"] and time.time() - _cache["ts"] < TOKEN_TTL:
+        return _cache["token"]
+    try:
+        r = _run(["auth", "print-credentials", "--access-token"])
+    except (FileNotFoundError, subprocess.TimeoutExpired, OSError):
+        _cache.update(ts=0.0, token=None)
+        return None
+    tok = r.stdout.strip().splitlines()[-1].strip() if r.returncode == 0 and r.stdout.strip() else None
+    if tok and (" " in tok or len(tok) < 20):
+        tok = None
+    _cache.update(ts=time.time() if tok else 0.0, token=tok)
+    return tok
+
+
+def cached_signed_in() -> bool:
+    """Cheap check for list views (no subprocess)."""
+    return bool(_cache["token"]) and time.time() - _cache["ts"] < 3600
+
+
+def status() -> dict:
+    exe = ant_path()
+    if exe is None:
+        return dict(installed=False, signed_in=False, workspace=None, install=INSTALL)
+    tok = access_token(force=True)
+    workspace = None
+    try:
+        out = _run(["auth", "status"], timeout=15).stdout
+        for line in out.splitlines():
+            if "(active)" in line and "Workspace" in line:
+                workspace = line.split("Workspace", 1)[1].strip() or None
+    except (subprocess.TimeoutExpired, OSError):
+        pass
+    return dict(installed=True, signed_in=bool(tok), workspace=workspace, install=INSTALL)
+
+
+def start_login() -> dict:
+    """Start the browser sign-in. The CLI opens the user's browser; the UI polls status() until it is signed in."""
+    exe = ant_path()
+    if exe is None:
+        raise FileNotFoundError("ant")
+    subprocess.Popen([exe, "auth", "login"], env=_env(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+    _cache.update(ts=0.0, token=None)
+    return dict(started=True)
+
+
+def forget() -> None:
+    _cache.update(ts=0.0, token=None)

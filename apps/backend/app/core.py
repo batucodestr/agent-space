@@ -202,6 +202,8 @@ class Services:
         self.content = Content(self)
         from .usage import Usage
         self.usage = Usage(self)
+        from .integrations import Integrations
+        self.integrations = Integrations(self)
 
     def persist_agent(self, agent, custom: bool) -> None:
         keep = agent.model_dump(include={"id", "name", "role", "department", "system_instructions", "skills", "tools", "permission_level"})

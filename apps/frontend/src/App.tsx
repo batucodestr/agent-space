@@ -19,6 +19,7 @@ const Files = lazy(() => import("./ui/Files"));
 const Projects = lazy(() => import("./ui/Projects"));
 const Servers = lazy(() => import("./ui/Servers"));
 const Settings = lazy(() => import("./ui/Settings"));
+const Integrations = lazy(() => import("./ui/Integrations"));
 const Terminal = lazy(() => import("./ui/Terminal"));
 const Dashboard = lazy(() => import("./ui/Dashboard"));
 const Usage = lazy(() => import("./ui/UsageDiag").then((m) => ({ default: m.Usage })));
@@ -72,6 +73,7 @@ export default function App() {
           {view === "terminal" && <Terminal />}
           {view === "servers" && <Servers />}
           {view === "settings" && <Settings />}
+          {view === "integrations" && <Integrations />}
           {view === "usage" && <Usage />}
           {view === "diagnostics" && <Diagnostics />}
           {selected && (view === "office" || view === "dashboard") && <AgentPanel />}

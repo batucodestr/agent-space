@@ -9,6 +9,7 @@ import posixpath
 from pathlib import Path
 
 from .core import AccessDenied, Conflict
+from .integrations import tool_name_is_integration
 
 MAX_OUT = 20_000
 
@@ -65,6 +66,9 @@ class ToolBox:
         out += MESSAGING
         if self.agent.role in MANAGER_ROLES or "delegate_task" in self.agent.tools:
             out += DELEGATION
+        integ = getattr(self.svc, "integrations", None)
+        if integ is not None:
+            out += integ.tool_specs()  # only integrations the user connected and allowed for agents
         return out
 
     def _abs(self, rel: str | None) -> str:
@@ -79,6 +83,10 @@ class ToolBox:
     async def call(self, name: str, args: dict) -> tuple[str, bool]:
         """Returns (text for the model, ok)."""
         try:
+            if tool_name_is_integration(name):
+                if name not in {s["name"] for s in self.specs()}:
+                    return f"ERROR: integration tool '{name}' is not enabled", False
+                return _clip(await self.svc.integrations.agent_call(name, args, self.actor, self.task_id)), True
             fn = getattr(self, f"_t_{name}", None)
             if fn is None or name not in {s["name"] for s in self.specs()}:
                 return f"ERROR: unknown or not permitted tool '{name}'", False

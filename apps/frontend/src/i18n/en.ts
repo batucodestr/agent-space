@@ -18,6 +18,7 @@ export const en: Record<Key, string> = {
   "nav.servers": "Servers", "nav.servers.sub": "SSH and VPS connections",
   "nav.usage": "Usage & Cost", "nav.usage.sub": "Token use per provider and the budget limit",
   "nav.diagnostics": "Diagnostics", "nav.diagnostics.sub": "Python, database, permissions and connectivity checks",
+  "nav.integrations": "Integrations", "nav.integrations.sub": "Slack, GitHub, Notion, Telegram, web search and more: new abilities for your agents",
   "nav.settings": "Settings", "nav.settings.sub": "AI provider keys, folder permissions, security",
   "nav.menu": "Main menu",
   "shell.backend": "Backend", "shell.connected": "connected", "shell.reconnecting": "reconnecting…",

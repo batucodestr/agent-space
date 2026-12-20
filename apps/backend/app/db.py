@@ -214,3 +214,33 @@ class TaskUsageRow(Base):
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
     cost_usd: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class IntegrationRow(Base):
+    """A connected third-party service (Slack, GitHub, Notion, ...). Tokens live only in the encrypted secret store; `config` holds
+    non-secret fields (chat id, base url, default repo) and the agent access policy (off | ask | auto)."""
+    __tablename__ = "integrations"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    secret_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    config: Mapped[dict] = mapped_column(JSON, default=dict)
+    enabled: Mapped[int] = mapped_column(Integer, default=1)
+    verified: Mapped[int] = mapped_column(Integer, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    last_tested: Mapped[float | None] = mapped_column(Float, nullable=True)
+    updated: Mapped[float] = mapped_column(Float, default=0.0)
+
+
+class IntegrationActionRow(Base):
+    """An integration action an agent asked for (send a Slack message, open a GitHub issue...). Write actions under the 'ask'
+    policy wait here for a human; everything that ran is kept as history."""
+    __tablename__ = "integration_actions"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    ts: Mapped[float] = mapped_column(Float)
+    integration: Mapped[str] = mapped_column(String)
+    action: Mapped[str] = mapped_column(String)
+    args: Mapped[dict] = mapped_column(JSON, default=dict)
+    actor: Mapped[str] = mapped_column(String)
+    task_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    status: Mapped[str] = mapped_column(String)  # pending | rejected | done | failed
+    result: Mapped[str | None] = mapped_column(Text, nullable=True)
+    resolved_ts: Mapped[float | None] = mapped_column(Float, nullable=True)

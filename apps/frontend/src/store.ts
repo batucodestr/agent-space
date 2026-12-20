@@ -4,7 +4,7 @@ import type { Agent, BusEvent, Metrics, SystemInfo } from "./types";
 
 interface State {
   connected: boolean; agents: Record<string, Agent>; events: BusEvent[]; system: SystemInfo | null;
-  metrics: Metrics | null; selected: string | null; view: "office" | "dashboard" | "agents" | "projects" | "files" | "terminal" | "servers" | "tasks" | "approvals" | "comms" | "content" | "usage" | "diagnostics" | "settings";
+  metrics: Metrics | null; selected: string | null; view: "office" | "dashboard" | "agents" | "projects" | "files" | "terminal" | "servers" | "tasks" | "approvals" | "comms" | "content" | "usage" | "diagnostics" | "settings" | "integrations";
   serverMetrics: Record<string, Record<string, any>>;
   /** Derived live activity (all of it comes from backend events, never invented). */
   badges: Record<string, { tool: string; ok: boolean; ts: number }>;

@@ -19,6 +19,7 @@ export function describe(ev: BusEvent, agents: Record<string, Agent>): { text: s
     case "terminal.output": return p.done ? { text: `Komut bitti (çıkış kodu ${p.exit_code ?? "?"})`, tone: p.exit_code === 0 ? "ok" : "err" } : null;
     case "content.job": return { text: `İçerik işi ${p.status ?? "güncellendi"}${p.kind ? `: ${p.kind}` : ""}`, tone: p.status === "failed" ? "err" : "info" };
     case "content.asset": return { text: `İçerik varlığı ${p.status ?? "oluşturuldu"}`, tone: "info" };
+    case "integration.action": return { text: `Entegrasyon ${p.integration}.${p.action} ${p.status === "done" ? "çalıştı" : "başarısız"}`, tone: p.status === "done" ? "ok" : "err" };
     default: return null;
   }
 }

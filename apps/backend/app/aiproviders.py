@@ -12,6 +12,7 @@ import time
 import httpx
 from sqlalchemy.orm import Session
 
+from . import claude_signin
 from .db import AIProviderRow
 
 CATALOG: dict[str, dict] = {
@@ -19,6 +20,9 @@ CATALOG: dict[str, dict] = {
     "gemini": dict(label="Google Gemini", adapter="openai_compat", base_url="https://generativelanguage.googleapis.com/v1beta/openai", key_url="https://aistudio.google.com/apikey"),
     "anthropic": dict(label="Anthropic Claude", adapter="anthropic", base_url="https://api.anthropic.com", key_url="https://console.anthropic.com/settings/keys"),
     "openrouter": dict(label="OpenRouter", adapter="openai_compat", base_url="https://openrouter.ai/api/v1", key_url="https://openrouter.ai/keys"),
+    # keyless: the user signs in to their Claude account with Anthropic's `ant` CLI; no API key is created, copied or stored here
+    "claude_account": dict(label="Claude hesabıyla giriş (anahtarsız)", adapter="anthropic", base_url="https://api.anthropic.com", auth="signin",
+                           key_url="https://platform.claude.com/docs/en/manage-claude/authentication#sign-in-with-the-cli"),
 }
 # models that cannot do chat/tool use (OpenAI lists everything on the account)
 _OPENAI_SKIP = ("embedding", "whisper", "tts", "dall-e", "moderation", "image", "audio", "realtime", "transcribe", "davinci", "babbage", "search", "codex-mini-latest")
@@ -50,12 +54,16 @@ class AIProviders:
         return CATALOG[pid]
 
     def key(self, pid: str) -> str | None:
+        if CATALOG.get(pid, {}).get("auth") == "signin":
+            return claude_signin.access_token()
         with Session(self.svc.engine) as s:
             r = s.get(AIProviderRow, pid)
             sid = r.secret_id if r else None
         return self.svc.secrets.get(sid).get("api_key") if sid else None
 
     def _headers(self, pid: str, key: str) -> dict:
+        if CATALOG[pid].get("auth") == "signin":
+            return {"Authorization": f"Bearer {key}", "anthropic-version": "2023-06-01"}
         if pid == "anthropic":
             return {"x-api-key": key, "anthropic-version": "2023-06-01"}
         return {"Authorization": f"Bearer {key}"}
@@ -63,8 +71,13 @@ class AIProviders:
     # -- views
     def _view(self, pid: str, r: AIProviderRow | None) -> dict:
         c = CATALOG[pid]
-        k = self.key(pid) if r and r.secret_id else None
-        return dict(id=pid, label=c["label"], key_url=c["key_url"], has_key=bool(k), masked_key=mask(k) if k else None, default_model=r.default_model if r else None,
+        signin = c.get("auth") == "signin"
+        if signin:
+            k = claude_signin.access_token() if claude_signin.ant_path() else None
+        else:
+            k = self.key(pid) if r and r.secret_id else None
+        return dict(id=pid, label=c["label"], key_url=c["key_url"], has_key=bool(k), masked_key=(None if signin else mask(k)) if k else None,
+                    signin=signin, default_model=r.default_model if r else None,
                     verified=bool(r and r.verified), last_error=r.last_error if r else None, last_tested=r.last_tested if r else None)
 
     def list(self) -> list[dict]:
@@ -81,6 +94,8 @@ class AIProviders:
     def save(self, pid: str, api_key: str | None = None, default_model: str | None = None) -> dict:
         self._check(pid)
         api_key = (api_key or "").strip() or None
+        if api_key and CATALOG[pid].get("auth") == "signin":
+            raise ValueError("bu bağlantı anahtar kullanmaz: Claude hesabınızla giriş yapın")
         if api_key and (len(api_key) < 8 or any(ch.isspace() for ch in api_key)):
             raise ValueError("bu bir API anahtarına benzemiyor (boşluk içeriyor ya da çok kısa)")
         with Session(self.svc.engine) as s:
@@ -121,15 +136,19 @@ class AIProviders:
         c = self._check(pid)
         key = self.key(pid)
         if not key:
-            raise ProviderError("bu sağlayıcı için API anahtarı yok")
-        url = c["base_url"] + ("/v1/models" if pid == "anthropic" else "/models")
-        params = {"limit": 1000} if pid == "anthropic" else None
+            raise ProviderError("Claude hesabına giriş yapılmamış (ya da ant CLI kurulu değil)" if c.get("auth") == "signin" else "bu sağlayıcı için API anahtarı yok")
+        anth = c["adapter"] == "anthropic"
+        url = c["base_url"] + ("/v1/models" if anth else "/models")
+        params = {"limit": 1000} if anth else None
         try:
             async with httpx.AsyncClient(timeout=20) as cl:
                 r = await cl.get(url, headers=self._headers(pid, key), params=params)
         except httpx.HTTPError as e:
             raise ProviderError(f"sağlayıcıya ulaşılamadı: {type(e).__name__}")
         if r.status_code in (401, 403):
+            if c.get("auth") == "signin":
+                claude_signin.forget()
+                raise ProviderError("oturum reddedildi: süresi dolmuş olabilir, yeniden giriş yapın")
             raise ProviderError("sağlayıcı API anahtarını reddetti (geçersiz, süresi dolmuş ya da yetkisiz)")
         if r.status_code == 429:
             raise ProviderError("sağlayıcı istek sınırına ulaşıldığını bildirdi (429); biraz sonra deneyin")
@@ -162,6 +181,9 @@ class AIProviders:
             err = str(e)
         with Session(self.svc.engine) as s:
             r = s.get(AIProviderRow, pid)
+            if r is None and CATALOG[pid].get("auth") == "signin":
+                r = AIProviderRow(id=pid, secret_id=None, verified=0, updated=time.time())
+                s.add(r)
             if r is not None:
                 r.verified, r.last_error, r.last_tested = int(err is None), err, time.time()
                 s.commit()

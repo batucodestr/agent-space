@@ -17,6 +17,14 @@ def db_url_of(svc):
     return svc.engine.url.render_as_string(hide_password=False)
 
 
+@pytest.fixture(autouse=True)
+def _no_real_claude_signin(monkeypatch):
+    """Never touch a real `ant` sign-in on the developer's machine; tests that need one install a fake CLI."""
+    from app import claude_signin
+    monkeypatch.setattr(claude_signin, "ant_path", lambda: None)
+    claude_signin.forget()
+
+
 @pytest.fixture()
 def env(tmp_path):
     home, root = tmp_path / "home", tmp_path / "work"
