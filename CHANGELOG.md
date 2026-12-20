@@ -2,7 +2,7 @@
 
 Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
-## [1.0.0] - yayınlanmadı
+## [1.0.0] - 2026-12-20
 ### Eklendi
 - **Orkestratör öncelikli ofis sohbeti:** görev varsayılan olarak CEO / Orkestratöre gider; orkestratör işi bölüp projedeki ekibe `delegate_task` ile dağıtır (sistem talimatında ekip listesi). "Doğrudan uzman" moduna geçilebilir. Türü anlaşılamayan ya da birden çok departmanı ilgilendiren görevler her iki modda da orkestratöre düşer; artık "anlayamadım" diye reddedilmez.
 - Sohbette klasör tanıma: "deneme klasörüne …" gibi bir ifade izin verilen klasörlerde (2 seviye) aranır; yoksa yazma izinli ilk klasörde oluşturulmak üzere önerilir. Onaylayınca tek adımda proje olarak eklenir, ajan + ekip atanır ve görev kuyruğa girer (`POST /api/dispatch/run`).
