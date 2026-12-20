@@ -33,6 +33,10 @@ def restrict_to_owner(path: Path) -> None:
         return
     grant = f"{_win_user()}:(OI)(CI)F" if path.is_dir() else f"{_win_user()}:F"
     r = _run(["icacls", str(path), "/inheritance:r", "/grant:r", grant])
+    if r.returncode == 0:
+        # Explicit entries survive /inheritance:r. Python's mkdir(mode=0o700) on Windows adds SYSTEM, Administrators and
+        # OWNER RIGHTS; remove those (by SID, so it works on any Windows language) and CREATOR OWNER.
+        r = _run(["icacls", str(path), "/remove:g", "*S-1-5-18", "*S-1-5-32-544", "*S-1-3-4", "*S-1-3-0"])
     if r.returncode != 0:
         raise PermissionError(f"icacls could not restrict {path}: {r.stdout.decode(errors='replace').strip()[-300:]}")
 
