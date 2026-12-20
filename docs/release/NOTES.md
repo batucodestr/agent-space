@@ -8,7 +8,11 @@ Kendi bilgisayarınızda çalışan yerel AI ajan ofisi. Claude hesabınızla an
 - **Claude hesabıyla giriş:** Anthropic'in resmi `ant` aracıyla tarayıcıda oturum açın; API anahtarı kopyalamanız gerekmez.
 - Pixel-art canlı ofis, proje/dosya/terminal yönetimi, SSH/VPS, İçerik Stüdyosu, kullanım ve bütçe takibi, işletim sistemi anahtar kasası.
 
-**İndirme:** macOS (Apple Silicon) `Agent-Space-macOS.dmg` · Windows x64 `Agent-Space-Windows.exe` · Linux x86_64 `Agent-Space-Linux.sh`. Bütünlük: `SHA256SUMS`.
+**İndirme:**
+- macOS Apple Silicon: `Agent-Space-macOS.dmg` · macOS Intel: `Agent-Space-macOS-Intel.dmg`
+- Windows x64: `Agent-Space-Windows.exe` · Windows ARM64: `Agent-Space-Windows-ARM64.exe`
+- Linux x86_64: `Agent-Space-Linux.sh` · Linux ARM64: `Agent-Space-Linux-ARM64.sh`
+- Bütünlük: `SHA256SUMS`. Her paket kendi platformunda derlenip açılış testinden geçti.
 
 **Paketler imzasızdır.** İlk açılıştaki uyarı ve çözümü için `INSTALL.md`.
 

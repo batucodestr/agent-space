@@ -4,7 +4,7 @@ Kendi bilgisayarınızda çalışan, **kendi AI API anahtarınızla** (OpenAI, G
 
 *English: a local AI agent operations center. Bring your own API key; nothing runs on the developer's keys or servers.*
 
-- **İndir:** GitHub Releases → `Agent-Space-macOS.dmg`, `Agent-Space-Windows.exe`, `Agent-Space-Linux.sh` (+ `SHA256SUMS`). Kurulum: [INSTALL.md](INSTALL.md)
+- **İndir:** GitHub Releases → macOS (Apple Silicon / Intel), Windows (x64 / ARM64), Linux (x86_64 / ARM64) paketleri + `SHA256SUMS`. Kurulum: [INSTALL.md](INSTALL.md)
 - **Güvenlik:** [SECURITY.md](SECURITY.md) · **Değişiklikler:** [CHANGELOG.md](CHANGELOG.md) · **Katkı:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Lisans:** henüz seçilmedi, bkz. [docs/release/LICENSE-OPTIONS.md](docs/release/LICENSE-OPTIONS.md). Lisans dosyası eklenene kadar kod "tüm hakları saklıdır" durumundadır.
 

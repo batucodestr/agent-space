@@ -11,10 +11,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # every package is built natively on its own OS/CPU and smoke-tested there before it is attached
         include:
-          - { os: macos-15, asset: Agent-Space-macOS.dmg }        # Apple Silicon (arm64). Intel Macs: not built yet.
-          - { os: windows-latest, asset: Agent-Space-Windows.exe }
-          - { os: ubuntu-22.04, asset: Agent-Space-Linux.sh }     # glibc 2.35+, x86_64
+          - { os: macos-15, built: Agent-Space-macOS.dmg, asset: Agent-Space-macOS.dmg }                    # Apple Silicon (M1-M4)
+          - { os: macos-15-intel, built: Agent-Space-macOS.dmg, asset: Agent-Space-macOS-Intel.dmg }        # Intel Macs
+          - { os: windows-latest, built: Agent-Space-Windows.exe, asset: Agent-Space-Windows.exe }          # Windows 10/11 x64
+          - { os: windows-11-arm, built: Agent-Space-Windows.exe, asset: Agent-Space-Windows-ARM64.exe }    # Windows on ARM
+          - { os: ubuntu-22.04, built: Agent-Space-Linux.sh, asset: Agent-Space-Linux.sh }                  # x86_64, glibc 2.35+
+          - { os: ubuntu-22.04-arm, built: Agent-Space-Linux.sh, asset: Agent-Space-Linux-ARM64.sh }        # aarch64, glibc 2.35+
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -50,6 +54,9 @@ jobs:
       - name: smoke test (Windows exe)
         if: runner.os == 'Windows'
         run: python packaging/smoke_test.py release/Agent-Space-Windows.exe
+      - name: name the package for its platform
+        shell: bash
+        run: '[ "${{ matrix.built }}" = "${{ matrix.asset }}" ] || mv "release/${{ matrix.built }}" "release/${{ matrix.asset }}"'
       - uses: actions/upload-artifact@v4
         with: { name: "${{ matrix.asset }}", path: "release/${{ matrix.asset }}", if-no-files-found: error }
   draft-release:
@@ -66,4 +73,4 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release create "$GITHUB_REF_NAME" --draft --title "Agent Space $GITHUB_REF_NAME" --notes-file docs/release/NOTES.md \
-            release/Agent-Space-macOS.dmg release/Agent-Space-Windows.exe release/Agent-Space-Linux.sh release/SHA256SUMS release/INSTALL.md
+            release/Agent-Space-* release/SHA256SUMS release/INSTALL.md

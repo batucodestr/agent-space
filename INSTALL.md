@@ -1,6 +1,17 @@
 # Kurulum / Installation
 
-Paketler GitHub Releases sayfasındadır. İndirdikten sonra dosyanın bozulmadığını doğrulayın:
+Paketler GitHub Releases sayfasındadır. Bilgisayarınıza uygun dosyayı seçin:
+
+| Sistem | Dosya |
+|---|---|
+| macOS, Apple Silicon (M1–M4) | `Agent-Space-macOS.dmg` |
+| macOS, Intel | `Agent-Space-macOS-Intel.dmg` |
+| Windows 10/11 x64 | `Agent-Space-Windows.exe` |
+| Windows 11 ARM (Snapdragon vb.) | `Agent-Space-Windows-ARM64.exe` |
+| Linux x86_64 | `Agent-Space-Linux.sh` |
+| Linux ARM64 (aarch64, ör. Raspberry Pi 5 64-bit, ARM sunucular) | `Agent-Space-Linux-ARM64.sh` |
+
+Her paket kendi işletim sistemi ve işlemcisinde derlenir ve yayından önce orada açılıp test edilir. İndirdikten sonra dosyanın bozulmadığını doğrulayın:
 ```bash
 shasum -a 256 Agent-Space-macOS.dmg      # macOS / Linux: sha256sum
 certutil -hashfile Agent-Space-Windows.exe SHA256   # Windows
@@ -9,20 +20,19 @@ certutil -hashfile Agent-Space-Windows.exe SHA256   # Windows
 
 **Bu sürümler imzasızdır.** Kod imzalama sertifikası (Apple Developer ID, Windows Authenticode) henüz yok. Bu yüzden işletim sistemi "doğrulanamayan geliştirici" / "bilinmeyen yayıncı" uyarısı gösterir. Bu, dosyanın imzalı olmadığı anlamına gelir; SHA256 kontrolü yapın.
 
-## macOS (Apple Silicon)
-1. `Agent-Space-macOS.dmg` dosyasını açın, **Agent Space**'i **Applications** klasörüne sürükleyin.
+## macOS (Apple Silicon ve Intel)
+1. `Agent-Space-macOS.dmg` (Intel: `Agent-Space-macOS-Intel.dmg`) dosyasını açın, **Agent Space**'i **Applications** klasörüne sürükleyin.
 2. İlk açılış: Applications'ta uygulamaya **sağ tık > Aç > Aç**. macOS 15 ve sonrası: açmayı deneyin, sonra **Sistem Ayarları > Gizlilik ve Güvenlik > Yine de Aç**.
 3. Tarayıcınızda `http://127.0.0.1:8787` kendiliğinden açılır ve oturum otomatik açılır. Uygulama Dock'ta görünmez; kapatmak için arayüzde **Agent Space'i kapat**.
-4. Intel Mac paketi şu an üretilmiyor; Intel'de kaynaktan kurun (aşağıda).
 
-## Windows 10/11 (x64)
-1. `Agent-Space-Windows.exe` dosyasını çalıştırın. SmartScreen uyarısında **Ek bilgi > Yine de çalıştır**.
+## Windows 10/11 (x64 ve ARM64)
+1. `Agent-Space-Windows.exe` (ARM bilgisayarlarda `Agent-Space-Windows-ARM64.exe`) dosyasını çalıştırın. SmartScreen uyarısında **Ek bilgi > Yine de çalıştır**.
 2. Tarayıcıda `http://127.0.0.1:8787` açılır. Kapatmak için arayüzde **Agent Space'i kapat**.
 3. Tek dosyalık uygulamadır; kurulum gerektirmez. İsterseniz masaüstüne kısayol oluşturun.
 
-## Linux (x86_64, glibc 2.35+: Ubuntu 22.04+, Debian 12+, Fedora 36+)
+## Linux (x86_64 ve ARM64, glibc 2.35+: Ubuntu 22.04+, Debian 12+, Fedora 36+)
 ```bash
-sh Agent-Space-Linux.sh            # yalnızca kendi kullanıcınız için kurar (sudo gerekmez)
+sh Agent-Space-Linux.sh            # ARM64: sh Agent-Space-Linux-ARM64.sh — yalnızca kendi kullanıcınız için kurar (sudo gerekmez)
 agent-space                        # veya uygulama menüsünden "Agent Space"
 sh Agent-Space-Linux.sh --uninstall   # program dosyalarını kaldırır, verilerinize dokunmaz
 ```

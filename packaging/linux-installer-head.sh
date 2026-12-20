@@ -11,7 +11,9 @@ if [ "${1:-}" = "--uninstall" ]; then
   rm -rf "$DEST" "$BIN/agent-space" "$APPS/agent-space.desktop"; echo "Agent Space kaldırıldı. Verileriniz ~/.agent-space içinde duruyor."; exit 0
 fi
 [ "$(uname -s)" = "Linux" ] || { echo "Bu yükleyici yalnızca Linux içindir."; exit 1; }
-[ "$(uname -m)" = "x86_64" ] || { echo "Bu paket x86_64 içindir; sizin mimariniz: $(uname -m)"; exit 1; }
+ARCH="@ARCH@"  # filled in by build-linux.sh (x86_64 or aarch64)
+M=$(uname -m); [ "$M" = "arm64" ] && M=aarch64
+[ "$M" = "$ARCH" ] || { echo "Bu paket $ARCH içindir; sizin mimariniz: $(uname -m). Doğru dosyayı indirin (x64: Agent-Space-Linux.sh, ARM64: Agent-Space-Linux-ARM64.sh)."; exit 1; }
 command -v tar >/dev/null || { echo "tar gerekli"; exit 1; }
 LINE=$(awk '/^__PAYLOAD_BELOW__$/{print NR+1; exit}' "$0")
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
