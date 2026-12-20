@@ -10,12 +10,15 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 INSTALL = {
     "brew": "brew install anthropics/tap/ant",
     "curl": "curl -fsSL https://platform.claude.com/install/ant.sh | sh",
+    # no Windows installer script exists: the release zip holds ant.exe (Windows ARM: ..._windows_arm64.zip)
+    "windows": "github.com/anthropics/anthropic-cli/releases › ant_<sürüm>_windows_amd64.zip içindeki ant.exe'yi PATH'teki bir klasöre koyun",
 }
 _EXTRA_PATHS = ["/opt/homebrew/bin", "/usr/local/bin", str(Path.home() / ".local/bin"), str(Path.home() / "go/bin"), str(Path.home() / ".ant/bin")]
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # Windows: no console flash from the packaged (windowless) app
@@ -23,9 +26,19 @@ _cache: dict = {"ts": 0.0, "token": None}
 TOKEN_TTL = 120  # seconds we reuse a token before asking the CLI again (it is valid much longer and the CLI renews it)
 
 
+def bundled_ant() -> str | None:
+    """The ant CLI shipped inside the desktop package (PyInstaller puts it under <bundle>/ant/)."""
+    base = getattr(sys, "_MEIPASS", None)
+    if not base:
+        return None
+    p = Path(base) / "ant" / ("ant.exe" if sys.platform == "win32" else "ant")
+    return str(p) if p.is_file() else None
+
+
 def ant_path() -> str | None:
+    """A user-installed ant wins (it may be newer); otherwise the copy bundled with the desktop app."""
     path = os.environ.get("PATH", "") + os.pathsep + os.pathsep.join(_EXTRA_PATHS)
-    return shutil.which("ant", path=path)
+    return shutil.which("ant", path=path) or bundled_ant()
 
 
 def _env() -> dict:

@@ -72,6 +72,10 @@ for x in d:
     print(f"     {x['status']:4} {x['name']}: {x['detail'][:120]}")
 s, b = req("/api/ai-providers", token=tok)
 check(s == 200 and all(not p["has_key"] for p in json.loads(b)), "no AI key present by default (no developer key bundled)")
+s, b = req("/api/claude-signin/status", token=tok)
+st = json.loads(b) if s == 200 else {}
+check(s == 200 and st.get("installed") is True and st.get("signed_in") is False,
+      "bundled ant CLI found and runs (Claude sign-in available, not signed in)")
 s, _ = req("/api/desktop/quit", "POST", token=tok)
 check(s == 200, "quit endpoint accepted")
 try:

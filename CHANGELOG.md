@@ -2,6 +2,11 @@
 
 Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
+## [1.1.0] - 2026-12-20
+- **Claude girişi kurulumsuz:** Anthropic'in resmi `ant` aracı (v2.22.0, Apache-2.0) artık altı masaüstü paketinin içinde gelir. Kullanıcı yalnızca **Claude ile giriş yap**'a basar; Homebrew, curl ya da başka bir kurulum gerekmez. Bilgisayarda kendi `ant`'ı varsa o kullanılır. İndirilen arşiv derlemede sabit SHA256 ile doğrulanır.
+- Kaynaktan çalıştıran Windows kullanıcıları için `ant` kurulum talimatı eklendi.
+- Açılış testi her pakette paketli `ant`'ın bulunup çalıştığını da doğrular.
+
 ## [1.0.0] - 2026-12-20
 ### Eklendi
 - **Orkestratör öncelikli ofis sohbeti:** görev varsayılan olarak CEO / Orkestratöre gider; orkestratör işi bölüp projedeki ekibe `delegate_task` ile dağıtır (sistem talimatında ekip listesi). "Doğrudan uzman" moduna geçilebilir. Türü anlaşılamayan ya da birden çok departmanı ilgilendiren görevler her iki modda da orkestratöre düşer; artık "anlayamadım" diye reddedilmez.

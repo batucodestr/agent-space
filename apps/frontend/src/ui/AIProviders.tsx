@@ -74,8 +74,10 @@ function ClaudeSigninCard({ p, reload }: { p: Prov; reload: () => void }) {
       </div>
       {st && !st.installed && (
         <div className="install">
-          <div className="muted">Bir kez kurmanız yeter (Terminal'de çalıştırın), sonra "Kontrol et"e basın:</div>
+          <div className="muted">Masaüstü uygulamasında <code>ant</code> hazır gelir; kaynaktan çalıştırıyorsanız bir kez kurun, sonra "Kontrol et"e basın:</div>
+          <div className="muted small">macOS / Linux (Terminal):</div>
           <code>{st.install.brew}</code><span className="muted small">ya da</span><code>{st.install.curl}</code>
+          {st.install.windows && <><div className="muted small">Windows:</div><code>{st.install.windows}</code></>}
         </div>
       )}
       <div className="row" style={{ flexWrap: "wrap" }}>

@@ -12,6 +12,7 @@
 | cryptography | Apache-2.0 veya BSD-3-Clause |
 | asyncssh | EPL-2.0 veya GPL-2.0-or-later (EPL-2.0 altında kullanılır) |
 | psutil | BSD-3-Clause |
+| ant CLI (Anthropic, github.com/anthropics/anthropic-cli), Claude hesabıyla giriş için | Apache-2.0 (lisans metinleri paketin `ant/` klasöründe) |
 | keyring, jaraco.* | MIT |
 | secretstorage, jeepney (Linux) | BSD-3-Clause / MIT |
 | CPython (paketli sürüm) | PSF License |

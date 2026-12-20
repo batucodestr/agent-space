@@ -24,7 +24,7 @@ from .events import Event
 from .remote import HostKeyChanged, HostKeyUnknown, RemoteError
 import asyncssh
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 DEV_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 MAX_BODY = 5 * 1024 * 1024

@@ -72,3 +72,15 @@ def test_agent_runs_with_bearer_token_no_api_key(env, tmp_path, monkeypatch, llm
     assert done["status"] == "done" and done["result"] == "merhaba"
     sent = srv.requests[-1]["headers"]
     assert sent.get("Authorization") == f"Bearer {TOKEN}" and "x-api-key" not in {k.lower() for k in sent}
+
+
+def test_bundled_ant_used_when_none_installed(tmp_path, monkeypatch):
+    """The desktop package ships ant under <bundle>/ant/; it is used when the user has no ant of their own on PATH."""
+    from app import claude_signin
+    name = "ant.exe" if sys.platform == "win32" else "ant"
+    (tmp_path / "ant").mkdir()
+    (tmp_path / "ant" / name).write_text("x")
+    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
+    assert claude_signin.bundled_ant() == str(tmp_path / "ant" / name)
+    monkeypatch.delattr(sys, "_MEIPASS")
+    assert claude_signin.bundled_ant() is None

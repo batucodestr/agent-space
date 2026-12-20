@@ -39,7 +39,7 @@ sh Agent-Space-Linux.sh --uninstall   # program dosyalarını kaldırır, verile
 Anahtarları işletim sistemi kasasında tutmak için Secret Service gerekir (GNOME Keyring veya KWallet). Yoksa uygulama bunu söyler ve anahtar dosyada (0600) kalır.
 
 ## İlk çalıştırma
-1. **Ayarlar > AI Sağlayıcıları:** kendi API anahtarınızı girin ve **Bağlantıyı test et**. Model listesi sağlayıcının kendi API'sinden gelir.
+1. **Ayarlar > AI Sağlayıcıları:** en kolayı **Claude ile giriş yap**: tarayıcıda Claude hesabınıza giriş yaparsınız, başka bir şey kurmanız gerekmez (Anthropic'in resmi `ant` aracı uygulamanın içinde gelir). Ya da kendi API anahtarınızı (OpenAI, Gemini, Anthropic, OpenRouter) girin ve **Bağlantıyı test et**.
 2. **Ayarlar > İzin verilen klasörler:** ajanların erişebileceği proje klasörünü ekleyin.
 3. **Ajanlar:** bir ajana sağlayıcı/model atayın, **Kontrol et**.
 4. **Ofis:** görevi sohbete yazın; öneriyi onaylayınca görev gerçek ajana gider.

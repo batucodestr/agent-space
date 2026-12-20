@@ -10,6 +10,11 @@ BACKEND = ROOT / "apps" / "backend"
 UI = ROOT / "apps" / "frontend" / "dist"
 assert (UI / "index.html").is_file(), "build the UI first: cd apps/frontend && pnpm install && pnpm build"
 
+# Anthropic's official `ant` CLI (fetched + SHA256-checked by packaging/fetch_ant.py) so Claude sign-in needs no extra install.
+ANT = ROOT / "build" / "ant"
+ANT_EXE = ANT / ("ant.exe" if sys.platform == "win32" else "ant")
+assert ANT_EXE.is_file(), "fetch the ant CLI first: python packaging/fetch_ant.py"
+
 hidden = collect_submodules("uvicorn") + collect_submodules("asyncssh") + collect_submodules("keyring.backends") + collect_submodules("app")
 if sys.platform.startswith("linux"):
     hidden += collect_submodules("secretstorage") + collect_submodules("jeepney")
@@ -17,7 +22,8 @@ if sys.platform.startswith("linux"):
 a = Analysis(
     [str(ROOT / "packaging" / "launcher.py")],
     pathex=[str(BACKEND)],
-    datas=[(str(UI), "frontend_dist")],
+    binaries=[(str(ANT_EXE), "ant")],
+    datas=[(str(UI), "frontend_dist"), (str(ANT / "LICENSE"), "ant"), (str(ANT / "LICENSE-MIT"), "ant")],
     hiddenimports=hidden,
     excludes=["tkinter", "pytest", "psycopg", "psycopg_binary", "IPython"],  # desktop build uses SQLite; PostgreSQL is for source installs
     noarchive=False,
@@ -32,5 +38,5 @@ else:
     coll = COLLECT(exe, a.binaries, a.datas, name="agent-space", upx=False)
     if sys.platform == "darwin":
         app = BUNDLE(coll, name=f"{NAME}.app", bundle_identifier="com.batucodes.agentspace",
-                     info_plist={"CFBundleShortVersionString": "1.0.0", "CFBundleVersion": "1.0.0", "LSUIElement": True,
+                     info_plist={"CFBundleShortVersionString": "1.1.0", "CFBundleVersion": "1.1.0", "LSUIElement": True,
                                  "NSHumanReadableCopyright": "Agent Space", "LSMinimumSystemVersion": "12.0"})
