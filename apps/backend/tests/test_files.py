@@ -1,6 +1,7 @@
 import os
 
 from conftest import grant
+from pathlib import Path
 
 
 def test_outside_roots_denied_until_granted(env):
@@ -12,7 +13,7 @@ def test_outside_roots_denied_until_granted(env):
 
 
 def test_refuses_root_and_home_and_level4(env):
-    assert env.c.post("/api/roots", json={"path": "/", "level": 1}).status_code == 403
+    assert env.c.post("/api/roots", json={"path": Path(env.root).anchor, "level": 1}).status_code == 403
     assert env.c.post("/api/roots", json={"path": os.path.expanduser("~"), "level": 1}).status_code == 403
     assert env.c.post("/api/roots", json={"path": str(env.root), "level": 4}).status_code == 400
 
@@ -110,3 +111,14 @@ def test_audit_records_actions(env):
     env.c.get("/api/fs/read", params={"path": str(env.root / "x")})
     actions = [a["action"] for a in env.c.get("/api/audit").json()]
     assert "fs.read" in actions and "root.grant" in actions
+
+
+def test_crlf_file_round_trips_without_false_conflict(env):
+    # regression: read hashed the raw bytes, write hashed newline-translated text -> every CRLF file looked "changed"
+    f = env.root / "win.txt"
+    f.write_bytes(b"one\r\ntwo\r\n")
+    grant(env, 2)
+    cur = env.c.get("/api/fs/read", params={"path": str(f)}).json()
+    w = env.c.put("/api/fs/write", json={"path": str(f), "content": cur["content"] + "three\r\n", "expected_sha": cur["sha"]})
+    assert w.status_code == 200, w.text
+    assert f.read_bytes() == b"one\r\ntwo\r\nthree\r\n"  # written exactly as reviewed, no newline translation

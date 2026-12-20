@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-14, asset: Agent-Space-macOS.dmg }        # Apple Silicon (arm64). Intel Macs: not built yet.
+          - { os: macos-15, asset: Agent-Space-macOS.dmg }        # Apple Silicon (arm64). Intel Macs: not built yet.
           - { os: windows-latest, asset: Agent-Space-Windows.exe }
           - { os: ubuntu-22.04, asset: Agent-Space-Linux.sh }     # glibc 2.35+, x86_64
     runs-on: ${{ matrix.os }}

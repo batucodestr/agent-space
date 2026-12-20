@@ -20,6 +20,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from sqlalchemy.orm import Session
 
 from .db import SecretRow
+from .oshelp import make_private
 
 SERVICE = "agent-space"
 # keyring backends that are not a real OS vault (plain files, "fail", "null"): never used as the OS vault
@@ -58,6 +59,7 @@ class SecretStore:
                 fd = os.open(self.file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
                 with os.fdopen(fd, "wb") as fh:
                     fh.write(Fernet.generate_key())
+                make_private(self.file)
             key = self.file.read_bytes().strip()
         self._fernet = Fernet(key)
 
@@ -74,6 +76,7 @@ class SecretStore:
         with os.fdopen(fd, "w") as fh:
             json.dump({"backend": backend, "changed": time.time()}, fh)
         os.replace(tmp, self.state_file)
+        make_private(self.state_file)
         self.backend = backend
 
     def _vault_name(self) -> str:
@@ -143,6 +146,7 @@ class SecretStore:
             raise VaultError("mevcut gizli bilgiler kasadaki anahtarla açılamadı; taşıma yapılmadı") from e
         os.replace(self.file, self.backup_file)  # recovery copy until the user deletes it (same protection as before: 0600)
         os.chmod(self.backup_file, 0o600)
+        make_private(self.backup_file)
         self._write_state("os")
         self.svc.audit.record("user", "secrets.migrate", "os", detail={"vault": name, "secrets_verified": n})
         return self.backend_info()
@@ -156,6 +160,7 @@ class SecretStore:
         fd = os.open(self.file, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "wb") as fh:
             fh.write(key)
+        make_private(self.file)
         if self.file.read_bytes().strip() != key:
             raise VaultError("dosyaya yazılan anahtar doğrulanamadı")
         self._write_state("file")

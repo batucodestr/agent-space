@@ -5,8 +5,8 @@ from __future__ import annotations
 
 import asyncio
 import os
+import shutil
 import re
-import signal
 import sys
 import time
 import uuid
@@ -15,6 +15,7 @@ from collections import deque
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .oshelp import kill_tree
 from .core import EXECUTE
 from .db import ApprovalRow
 from .events import Event
@@ -201,7 +202,9 @@ class Executor:
     async def _start(self, command: str, cwd: str, actor: str, timeout: float | None, approval_id: str | None = None) -> dict:
         shell = ["cmd", "/c", command] if sys.platform == "win32" else ["bash", "-c", command]
         if actor.startswith("agent:") and os.environ.get("AGENT_SPACE_AGENT_SANDBOX") == "docker":
-            shell = docker_argv(command, cwd)  # fails loudly (FileNotFoundError) if docker is missing - never silently unsandboxed
+            if not shutil.which("docker"):  # explicit: never silently unsandboxed (CreateProcess would also search System32)
+                raise FileNotFoundError("AGENT_SPACE_AGENT_SANDBOX=docker but docker was not found on PATH")
+            shell = docker_argv(command, cwd)
         proc = await asyncio.create_subprocess_exec(*shell, cwd=cwd, env=clean_env(), stdin=asyncio.subprocess.DEVNULL,
                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
                                                     start_new_session=sys.platform != "win32")
@@ -218,9 +221,9 @@ class Executor:
                 buf += chunk
                 *lines, buf = buf.split(b"\n")
                 for ln in lines:
-                    self.emit(run, ln.decode(errors="replace")[:4000])
+                    self.emit(run, ln.rstrip(b"\r").decode(errors="replace")[:4000])  # Windows tools end lines with \r\n
             if buf:
-                self.emit(run, buf.decode(errors="replace")[:4000])
+                self.emit(run, buf.rstrip(b"\r").decode(errors="replace")[:4000])
 
         try:
             await asyncio.wait_for(read(), timeout)
@@ -234,13 +237,7 @@ class Executor:
 
     @staticmethod
     def _kill(proc, hard: bool = False) -> None:
-        try:
-            if sys.platform == "win32":
-                proc.kill()
-            else:
-                os.killpg(proc.pid, signal.SIGKILL if hard else signal.SIGTERM)
-        except ProcessLookupError:
-            pass
+        kill_tree(proc, hard)  # whole tree: on Windows killing cmd.exe alone leaves its children running
 
     async def kill(self, rid: str) -> bool:
         run = self.runs.get(rid)

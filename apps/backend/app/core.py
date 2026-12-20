@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import secrets
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 from .agents import AgentRegistry
 from .db import AgentRow, AuditRow, Base, RootRow, make_engine
 from .events import EventBus
+from .oshelp import make_private, owner_only, restrict_to_owner
 
 READ, WRITE, EXECUTE, ADMIN = 1, 2, 3, 4
 
@@ -170,12 +172,8 @@ class Services:
         self.registry.seed_defaults()
         self.engine = make_engine(db_url or os.environ.get("DATABASE_URL") or f"sqlite:///{self.home / 'agentspace.db'}")
         Base.metadata.create_all(self.engine)
-        if self.engine.url.get_backend_name() == "sqlite" and self.engine.url.database and os.name == "posix":
-            db = Path(self.engine.url.database)  # holds encrypted secrets, audit log and task history: owner-only, like token/secret.key
-            for f in (db, db.with_name(db.name + "-wal"), db.with_name(db.name + "-shm")):
-                if f.exists():
-                    os.chmod(f, 0o600)
         self.token = self._load_token()
+        self.private_error = self._make_private()
         self._load_agents()
         # late imports avoid cycles
         from .execution import Executor
@@ -225,6 +223,24 @@ class Services:
                 elif r.custom:
                     self.registry.create(AgentConfig(**{**r.data, "status": "offline"}))
 
+    def _make_private(self) -> str | None:
+        """Data folder and its secrets (token, master key, database with the audit log) are owner-only. POSIX: mode
+        bits. Windows: the folder gets an inheritable ACL for the current user only, so every file created in it later
+        (budget, key backups) is owner-only too. Returns None, or why it could not be done (shown by diagnostics)."""
+        files = [self.home / "token", self.home / "secret.key"]
+        if self.engine.url.get_backend_name() == "sqlite" and self.engine.url.database:
+            db = Path(self.engine.url.database)
+            files += [db, db.with_name(db.name + "-wal"), db.with_name(db.name + "-shm")]
+        try:
+            if os.name == "nt":
+                restrict_to_owner(self.home)
+            for f in files:
+                if f.exists() and not owner_only(f):
+                    restrict_to_owner(f)
+        except (OSError, subprocess.SubprocessError) as e:
+            return f"{type(e).__name__}: {e}"[:300]
+        return None
+
     def rotate_token(self) -> str:
         tok = secrets.token_urlsafe(32)
         f = self.home / "token"
@@ -233,6 +249,7 @@ class Services:
         with os.fdopen(fd, "w") as fh:
             fh.write(tok)
         os.replace(tmp, f)
+        make_private(f)
         self.token = tok
         self.audit.record("user", "auth.rotate_token", "token")
         return tok
@@ -245,4 +262,5 @@ class Services:
         fd = os.open(f, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w") as fh:
             fh.write(tok)
+        make_private(f)
         return tok

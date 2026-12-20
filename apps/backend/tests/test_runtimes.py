@@ -1,5 +1,6 @@
 import os
 import stat
+import sys
 import time
 
 import pytest
@@ -196,16 +197,21 @@ def test_step_limit_stops_runaway_loop(env, llm, monkeypatch):
 
 
 def make_cli(tmp, body):
-    p = tmp / "fakecli.sh"
-    p.write_text("#!/bin/bash\n" + body)
+    """A stand-in CLI agent written in Python (runs the same on every OS); on Windows behind a .cmd wrapper."""
+    p = tmp / "fakecli.py"
+    p.write_text(f"#!{sys.executable}\nimport os, sys\n" + body)
     p.chmod(p.stat().st_mode | stat.S_IEXEC)
+    if os.name == "nt":
+        w = tmp / "fakecli.cmd"
+        w.write_text(f'@"{sys.executable}" "%~dp0fakecli.py" %*\r\n')
+        return str(w)
     return str(p)
 
 
 def test_cli_adapter_runs_in_project_dir_with_clean_env(env, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "leak-me")
     monkeypatch.setenv("PASSTHRU_OK", "yes")
-    cli = make_cli(env.tmp, 'pwd > cli_ran.txt; echo "key=[$OPENAI_API_KEY] pass=[$PASSTHRU_OK]" >> cli_ran.txt; echo "task: $1" | head -c 60\n')
+    cli = make_cli(env.tmp, 'open("cli_ran.txt", "w").write(os.getcwd() + "\\nkey=[%s] pass=[%s]\\n" % (os.environ.get("OPENAI_API_KEY", ""), os.environ.get("PASSTHRU_OK", "")))\nprint(("task: " + (sys.argv[1] if len(sys.argv) > 1 else sys.stdin.read()))[:60])\n')
     pid = setup_project(env)
     r = env.c.put("/api/agents/developer/runtime", json=dict(provider="cli", argv=[cli], env_passthrough=["PASSTHRU_OK"]))
     assert r.status_code == 200
@@ -214,10 +220,14 @@ def test_cli_adapter_runs_in_project_dir_with_clean_env(env, monkeypatch):
     assert done["status"] == "done" and "task:" in done["result"]
     out = (env.root / "cli_ran.txt").read_text()
     assert str(env.root) in out and "key=[]" in out and "pass=[yes]" in out
+    # a task text full of shell metacharacters reaches the CLI as text and runs nothing (cmd.exe batch re-parsing on Windows)
+    evil = 'x" & echo pwned > pwned.txt & "'
+    done = wait_task(env, env.c.post("/api/agents/developer/tasks", json={"prompt": evil, "project_id": pid}).json()["id"])
+    assert done["status"] == "done" and not (env.root / "pwned.txt").exists() and not (env.tmp / "pwned.txt").exists()
 
 
 def test_cli_adapter_needs_execute_level_and_reports_failures(env):
-    cli = make_cli(env.tmp, "echo boom; exit 3\n")
+    cli = make_cli(env.tmp, "print('boom'); sys.exit(3)\n")
     pid = setup_project(env, agent_level=2)
     env.c.put("/api/agents/developer/runtime", json=dict(provider="cli", argv=[cli]))
     env.c.post("/api/agents/developer/runtime/check")

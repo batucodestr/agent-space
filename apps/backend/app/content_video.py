@@ -23,6 +23,7 @@ import psutil
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from .oshelp import kill_tree
 from .db import ContentAssetRow, ContentJobRow
 
 OUTPUTS = {"9:16": (1080, 1920), "1:1": (1080, 1080), "4:5": (1080, 1350), "16:9": (1920, 1080)}
@@ -139,16 +140,17 @@ class VideoMixin:
     async def _run(self, argv: list[str], *, stdin: bytes | None = None, cwd: Path | None = None, timeout: float = 60, keep: int = 3000) -> tuple[int, str]:
         """Run a child process without a shell. Returns (rc, combined output tail). Kills it on timeout or cancellation."""
         p = await asyncio.create_subprocess_exec(*argv, stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
-                                                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, cwd=cwd, env=self._env())
+                                                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, cwd=cwd, env=self._env(),
+                                                 start_new_session=os.name != "nt")
         try:
             out, _ = await asyncio.wait_for(p.communicate(stdin), timeout)
         except asyncio.TimeoutError:
-            p.kill()
+            kill_tree(p)
             await p.wait()
             raise RuntimeError(f"{os.path.basename(argv[0])} timed out after {int(timeout)}s")
         except BaseException:  # includes CancelledError: never leave an encoder running after a cancel
             if p.returncode is None:
-                p.kill()
+                kill_tree(p)
                 await p.wait()
             raise
         return p.returncode, out.decode("utf-8", "replace")[-keep:]

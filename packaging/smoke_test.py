@@ -10,6 +10,13 @@ import time
 import urllib.request
 from pathlib import Path
 
+# Windows consoles default to cp1252; diagnostics contain Turkish text.
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except AttributeError:
+        pass
+
 exe, port = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 8797
 home = Path(tempfile.mkdtemp()) / "as-home"
 env = {**os.environ, "AGENT_SPACE_HOME": str(home), "AGENT_SPACE_PORT": str(port), "AGENT_SPACE_NO_BROWSER": "1"}
@@ -26,7 +33,7 @@ def check(ok, msg):
 def req(path, method="GET", token=None):
     r = urllib.request.Request(B + path, method=method, headers={"X-Agent-Space-Token": token} if token else {})
     try:
-        with urllib.request.urlopen(r, timeout=10) as x:
+        with urllib.request.urlopen(r, timeout=60) as x:  # /api/system and diagnostics probe several tools; slow on CI Windows
             body = x.read()
             return x.status, body
     except urllib.error.HTTPError as e:
