@@ -1,5 +1,6 @@
 """Keyless Claude account sign-in through the `ant` CLI (a fake CLI here; the real one is never touched by tests)."""
 import stat
+import sys
 
 from fake_llm import an_text
 from test_runtimes import llm, wait_task, setup_project  # noqa: F401
@@ -8,14 +9,23 @@ TOKEN = "sk-ant-oat01-FAKE-TOKEN-1234567890"
 
 
 def fake_ant(tmp_path, signed_in=True):
-    p = tmp_path / "ant"
-    p.write_text("#!/bin/sh\n"
-                 'if [ "$1 $2" = "auth print-credentials" ]; then\n'
-                 + (f'  echo "{TOKEN}"; exit 0\n' if signed_in else '  echo "not signed in" >&2; exit 1\n') +
-                 "fi\n"
-                 'if [ "$1 $2" = "auth status" ]; then echo "  (active) * Workspace    wrkspc_01X (Default)"; exit 0; fi\n'
-                 'if [ "$1 $2" = "auth login" ]; then exit 0; fi\nexit 2\n')
-    p.chmod(p.stat().st_mode | stat.S_IEXEC)
+    """A stand-in `ant` written in Python so it runs on every OS (a .cmd wrapper on Windows, a shebang elsewhere)."""
+    script = tmp_path / "fake_ant.py"
+    script.write_text(
+        "import sys\n"
+        "cmd = ' '.join(sys.argv[1:3])\n"
+        "if cmd == 'auth print-credentials':\n"
+        + (f"    print('{TOKEN}'); sys.exit(0)\n" if signed_in else "    print('not signed in', file=sys.stderr); sys.exit(1)\n") +
+        "if cmd == 'auth status':\n    print('  (active) * Workspace    wrkspc_01X (Default)'); sys.exit(0)\n"
+        "if cmd == 'auth login':\n    sys.exit(0)\n"
+        "sys.exit(2)\n")
+    if sys.platform == "win32":
+        p = tmp_path / "ant.cmd"
+        p.write_text(f'@"{sys.executable}" "{script}" %*\r\n')
+    else:
+        p = tmp_path / "ant"
+        p.write_text(f"#!{sys.executable}\n" + script.read_text())
+        p.chmod(p.stat().st_mode | stat.S_IEXEC)
     return str(p)
 
 

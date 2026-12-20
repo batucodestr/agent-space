@@ -1,5 +1,6 @@
 """Integrations: write-only secrets, real calls against a local fake service, agent tools gated by policy, approvals, incoming webhook,
 and the office chat's one-step "register folder + assign + queue" flow."""
+from pathlib import Path
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -121,4 +122,4 @@ def test_chat_finds_existing_nested_folder(env):
     grant(env, 1)
     (env.root / "isler" / "deneme").mkdir(parents=True)
     p = env.c.post("/api/dispatch/plan", json={"text": "deneme klasörüne bir python betiği yaz", "mode": "direct"}).json()
-    assert p["agent_id"] == "developer" and p["folder"]["exists"] and p["folder"]["path"].endswith("isler/deneme")
+    assert p["agent_id"] == "developer" and p["folder"]["exists"] and Path(p["folder"]["path"]).parts[-2:] == ("isler", "deneme")
