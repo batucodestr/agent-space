@@ -2,6 +2,10 @@
 
 Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
+## [1.1.1] - 2026-12-20
+- **Windows:** `.exe` çift tıklanınca açılmıyordu (`ValueError: Unable to configure formatter 'default'`). Konsolsuz uygulamada çıktı akışları yok; artık `~/.agent-space/desktop.log` dosyasına yazılıyor.
+- Windows açılış testi uygulamayı artık çift tıklamadaki gibi konsolsuz başlatır; bu tür hatalar yayından önce yakalanır.
+
 ## [1.1.0] - 2026-12-20
 - **Claude girişi kurulumsuz:** Anthropic'in resmi `ant` aracı (v2.22.0, Apache-2.0) artık altı masaüstü paketinin içinde gelir. Kullanıcı yalnızca **Claude ile giriş yap**'a basar; Homebrew, curl ya da başka bir kurulum gerekmez. Bilgisayarda kendi `ant`'ı varsa o kullanılır. İndirilen arşiv derlemede sabit SHA256 ile doğrulanır.
 - Kaynaktan çalıştıran Windows kullanıcıları için `ant` kurulum talimatı eklendi.

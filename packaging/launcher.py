@@ -36,6 +36,22 @@ def log(msg: str) -> None:
         f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg + "\n")
 
 
+def ensure_std_streams() -> bool:
+    """A windowless app (Windows .exe started by double-click) has no console, so sys.stdout/sys.stderr are None and anything that
+    writes to them (uvicorn's log setup calls sys.stdout.isatty()) crashes. Send them to desktop.log instead. Returns True if it had to."""
+    if sys.stdout is not None and sys.stderr is not None:
+        return False
+    h = home_dir()
+    h.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd = os.open(h / "desktop.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+    stream = os.fdopen(fd, "a", encoding="utf-8", errors="replace", buffering=1)
+    if sys.stdout is None:
+        sys.stdout = stream
+    if sys.stderr is None:
+        sys.stderr = stream
+    return True
+
+
 def running_instance(port: int) -> bool:
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/health", timeout=1.5) as r:
@@ -60,11 +76,14 @@ def fail(msg: str) -> None:
             ctypes.windll.user32.MessageBoxW(0, msg, APP_NAME, 0x10)
         except Exception:
             pass
-    print(msg, file=sys.stderr)
+    if sys.stderr is not None:
+        print(msg, file=sys.stderr)
     sys.exit(1)
 
 
 def main() -> None:
+    if ensure_std_streams():
+        log("no console: output goes to this file")
     port = int(os.environ.get("AGENT_SPACE_PORT", "8787"))
     os.environ["AGENT_SPACE_PORT"] = str(port)
     os.environ.setdefault("AGENT_SPACE_STATIC", str(bundle_dir() / "frontend_dist"))
@@ -99,7 +118,10 @@ def main() -> None:
     if os.environ.get("AGENT_SPACE_NO_BROWSER") != "1":  # set by the CI smoke test
         threading.Thread(target=open_browser, daemon=True).start()
     log(f"starting on 127.0.0.1:{port}, data in {home_dir()}")
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False))
+    try:
+        server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", access_log=False))
+    except Exception as e:
+        fail(f"Agent Space başlatılamadı: {e}")
     app.state.quit = lambda: setattr(server, "should_exit", True)  # the UI's "Quit" button (token-protected endpoint)
     server.run()
     log("stopped")

@@ -40,7 +40,24 @@ def req(path, method="GET", token=None):
         return e.code, e.read()
 
 
-proc = subprocess.Popen([exe], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+# Windows: start the windowless exe the way a double-click does - no console and no stdin/stdout/stderr at all. (With redirected
+# output the app gets valid streams and a crash that only happens on a real double-click stays hidden.)
+WIN = exe.lower().endswith(".exe")
+if WIN:
+    proc = subprocess.Popen([exe], env=env, stdin=None, stdout=None, stderr=None, close_fds=True,
+                            creationflags=subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP)
+else:
+    proc = subprocess.Popen([exe], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+
+
+def tail() -> str:
+    logf = home / "desktop.log"
+    out = logf.read_text(errors="replace")[-3000:] if logf.exists() else "(no desktop.log)"
+    if proc.stdout is not None and proc.poll() is not None:
+        out += "\n" + proc.stdout.read().decode(errors="replace")[-3000:]
+    return out
+
+
 t0 = time.time()
 up = False
 while time.time() - t0 < 90:
@@ -53,10 +70,13 @@ while time.time() - t0 < 90:
     time.sleep(0.5)
 check(up, f"server answered /api/health in {time.time() - t0:.1f}s")
 if not up:
-    print(proc.stdout.read().decode(errors="replace")[-3000:] if proc.poll() is not None else "(still running, no answer)")
+    print(tail() if proc.poll() is not None else "(still running, no answer)\n" + tail())
     proc.kill()
     sys.exit(1)
 tok = (home / "token").read_text().strip()
+if WIN:
+    lg = (home / "desktop.log").read_text(errors="replace") if (home / "desktop.log").exists() else ""
+    check("no console" in lg, "started like a double-click (no console, no std streams) and still came up")
 check(oct((home / "token").stat().st_mode & 0o777) in ("0o600",) or os.name == "nt", "token file is owner-only")
 s, b = req("/")
 check(s == 200 and b"<div id=\"root\">" in b, "bundled UI served at /")
