@@ -2,6 +2,10 @@
 
 Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
+## [1.3.0] - 2026-12-23
+- **Ofis uzayda süzülüyor:** binanın arkası artık uzay boşluğu. Yıldızlar binayla aynı piksel ölçeğinde çizilir (yakınlaştırınca onlar da büyür), uygulamanın iki ışığından (ekran camgöbeği, lamba sarısı) iki silik bulutsu ve uzakta küçük, halkalı bir gezegen var. Gökyüzü yalnızca boyut değişince bir kez çizilir; tek hareketi çok yavaş bir kayma ve "hareketi azalt" açıksa o da durur.
+- Ofis tuvali binanın dışında saydam; ışık, toz ve vinyet yalnızca binanın üzerine düşer.
+
 ## [1.2.0] - 2026-12-23
 - **Yeni görünüm, "mesai sonrası ofis":** sıcak kömür grisi zemin, eylemler için masa lambası sarısı, ajan etkinliği için ekran camgöbeği. Sayfa başlıkları ve oda adları ofisle aynı dili konuşan piksel yazı tipinde (Pixelify Sans); metinler Instrument Sans. İki yazı tipi de uygulamanın içinde gelir, internetten bir şey yüklenmez.
 - **Okunur ofis:** boştaki ajanlar yalnızca durum ışığıyla görünür; ad, üzerine gelince, seçilince ya da ajanın söyleyecek bir şeyi olunca çıkar. Üst üste binen 14 etiket sorunu bitti.

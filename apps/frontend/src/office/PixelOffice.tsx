@@ -5,6 +5,7 @@ import { useStore } from "../store";
 import type { Agent } from "../types";
 import { ROOMS, loungeSpot, meetingSpot, room, roomOfDept, route, serverSpot, station } from "./layout";
 import { buildScene, drawStatic, sortItems, SIZE, type Frame, type Item } from "./scene";
+import { drawSpace } from "./space";
 import { line, iso, shade, type Ctx } from "./gfx";
 import { ACCENT, drawBubble, drawChar, lookFor, type BubbleKind } from "./sprites";
 import OfficeChat from "./OfficeChat";
@@ -13,6 +14,8 @@ import { Icon } from "../ui/icons";
 const STATUS_COLOR: Record<string, string> = { idle: "#7fa1c7", working: "#34d399", blocked: "#ff6b7a", offline: "#566074" };
 interface Walker { pos: [number, number]; path: [number, number][]; dest: string; step: number; dir: "front" | "back"; flip: boolean; moving: boolean; seated: boolean }
 interface Target { at: [number, number]; kind: "seat" | "stand"; why: "desk" | "meeting" | "server" | "lounge" }
+
+const SPACE_MARGIN = 28; // CSS px of sky beyond each edge, so the slow drift never shows a border
 
 export default function PixelOffice() {
   const wrap = useRef<HTMLDivElement>(null); const canvas = useRef<HTMLCanvasElement>(null);
@@ -43,6 +46,15 @@ export default function PixelOffice() {
   const fit = useCallback(() => { if (!box.w) return; manual.current = false; const v = Math.min((box.w * dpr) / SIZE.w, (box.h * dpr) / SIZE.h); setS(Math.max(dpr, Math.min(8 * dpr, v < 3 * dpr ? Math.floor(v * 20) / 20 : Math.floor(v)))); setPan({ x: 0, y: 0 }); }, [box.w, box.h]);
   const manual = useRef(false);
   useEffect(() => { if (!manual.current && box.w) fit(); }, [box.w, box.h]); // keep fitting while the user has not zoomed by hand
+
+  // deep space behind the building, at the same pixel scale; redrawn only when the size or zoom changes
+  const space = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const cv = space.current; if (!cv || !box.w) return;
+    const k = sRef.current, M = SPACE_MARGIN; const w = Math.ceil((box.w + 2 * M) / k), h = Math.ceil((box.h + 2 * M) / k);
+    cv.width = w; cv.height = h; cv.style.width = w * k + "px"; cv.style.height = h * k + "px";
+    drawSpace(cv.getContext("2d")!, w, h);
+  }, [box.w, box.h, S]);
 
   // ---- render loop (no React renders per frame; all state is read from the store) ----
   useEffect(() => {
@@ -91,6 +103,7 @@ export default function PixelOffice() {
 
       // draw
       c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+      c.clearRect(0, 0, SIZE.w, SIZE.h);  // the canvas is transparent around the building: space shows through
       c.drawImage(staticLayer.current!, 0, 0);
       const items: Item[] = [...scene.items];
       const hits: { id: string; x: number; y: number; d: number }[] = [];
@@ -118,14 +131,16 @@ export default function PixelOffice() {
       for (const it of sortItems(items)) it.draw(c, f);
       if (canvas.current) (canvas.current as any).__hits = hits;
 
-      // atmosphere: ambient dimming, light pools, dust, vignette
+      // atmosphere: ambient dimming, light pools, dust, vignette - all only over the building ("source-atop"), never over space
+      c.globalCompositeOperation = "source-atop";
       c.fillStyle = "rgba(6,9,20,0.12)"; c.fillRect(0, 0, SIZE.w, SIZE.h);
       c.globalCompositeOperation = "lighter";
       for (const l of scene.lights) { const k = l.when ? l.when(f) : 1; if (k <= 0) continue; const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r); g.addColorStop(0, l.color); g.addColorStop(1, "rgba(0,0,0,0)"); c.globalAlpha = l.a * k; c.fillStyle = g; c.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); }
-      c.globalAlpha = 0.22; c.fillStyle = "#b8ccff";
+      c.globalCompositeOperation = "source-atop"; c.globalAlpha = 0.22; c.fillStyle = "#b8ccff";
       for (let i = 0; i < 22; i++) { const x = (i * 97 + t * (2 + (i % 5))) % SIZE.w, y = (i * 53 + Math.sin(t * 0.5 + i) * 6 + t * 1.5) % SIZE.h; c.fillRect(Math.floor(x), Math.floor(y), 1, 1); }
-      c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
+      c.globalAlpha = 1;
       const v = c.createRadialGradient(SIZE.w / 2, SIZE.h / 2, SIZE.h * 0.35, SIZE.w / 2, SIZE.h / 2, SIZE.w * 0.62); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.4)"); c.fillStyle = v; c.fillRect(0, 0, SIZE.w, SIZE.h);
+      c.globalCompositeOperation = "source-over";
     };
     let stopped = false;  // a frame already queued can still fire after unmount: never draw into a removed canvas
     const loop = (now: number) => { if (stopped) return; raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; } acc += (now - last) / 1000; last = now; if (acc < frameDt) return; acc = acc % frameDt; draw(now); };
@@ -159,6 +174,7 @@ export default function PixelOffice() {
   return (
     <div className="office-wrap">
     <div className="office" ref={wrap}>
+      <canvas ref={space} className="space" aria-hidden />
       <div className="office-hud">
         <span className="chip"><Icon name="users" size={13} /> {list.length} ajan</span>
         <span className={"chip " + (active ? "ok" : "")}><span className={"dot " + (active ? "ok pulse" : "")} /> {active} çalışıyor</span>

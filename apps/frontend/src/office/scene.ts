@@ -26,7 +26,7 @@ const SKY = ["#0b1226", "#101a38", "#16224a", "#1d2c5c", "#273a72", "#34497f"];
 /* ------------------------------------------------------------------ floors + tall walls (cached once) */
 export function drawStatic(c: Ctx) {
   c.imageSmoothingEnabled = false;
-  rect(c, 0, 0, SIZE.w, SIZE.h, "#05070d");
+  // no backdrop fill: the building floats in the space layer drawn behind this canvas (space.ts)
   // soft ground glow behind the building
   for (let i = 0; i < 6; i++) { c.globalAlpha = 0.05; poly(c, [iso(-2 + i * 0.4, -2 + i * 0.4), iso(WORLD_W + 2 - i * 0.4, -2 + i * 0.4), iso(WORLD_W + 2 - i * 0.4, WORLD_H + 2 - i * 0.4), iso(-2 + i * 0.4, WORLD_H + 2 - i * 0.4)], "#2a3a66"); }
   c.globalAlpha = 1;
