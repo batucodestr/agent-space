@@ -16,6 +16,8 @@ import re
 import unicodedata
 from typing import Callable
 
+from .agents import display_name
+
 ORCHESTRATOR = "ceo"
 # who the orchestrator gets to delegate to when the request is vague
 CORE_TEAM = ["developer", "researcher", "designer", "qa", "devops"]
@@ -200,8 +202,8 @@ def plan(text: str, agents: list, projects: list[dict], runtime_view, project_id
 
     notes = []
     if orchestrate:
-        names = ", ".join(by_id[t].name for t in team) or "—"
-        notes.append(f"{why}: görev {agent.name} ajanına gidiyor; işi parçalara bölüp şu ekibe dağıtacak: {names}.")
+        names = ", ".join(display_name(by_id[t]) for t in team) or "—"
+        notes.append(f"{why}: görev {display_name(agent)} ajanına gidiyor; işi parçalara bölüp şu ekibe dağıtacak: {names}.")
     if folder:
         notes.append(f"'{folder['name']}' klasörü {'bulundu' if folder['exists'] else 'yok; oluşturulacak'}: {folder['path']} — onaylayınca proje olarak eklenir.")
     elif proj is None:
@@ -209,10 +211,10 @@ def plan(text: str, agents: list, projects: list[dict], runtime_view, project_id
         notes.append("Hangi projede çalışılacağını seçin." if projects else
                      "Henüz hiç proje yok. Mesajda bir klasör adı yazın (ör. 'deneme klasörüne …') ya da Projeler ekranından bir klasör ekleyin.")
     if out["assign"] and (proj or folder):
-        notes.append("Onaylayınca şu ajanlar projeye atanır: " + ", ".join(by_id[a].name for a in out["assign"] if a in by_id) + ".")
+        notes.append("Onaylayınca şu ajanlar projeye atanır: " + ", ".join(display_name(by_id[a]) for a in out["assign"] if a in by_id) + ".")
     if not out["runtime_verified"]:
-        notes.append(f"{agent.name} ajanının doğrulanmış bir çalışma ortamı yok: görev kuyruğa girer ama Ajanlar ekranından AI sağlayıcısı seçilip doğrulanana kadar başlamaz.")
+        notes.append(f"{display_name(agent)} ajanının doğrulanmış bir çalışma ortamı yok: görev kuyruğa girer ama Ajanlar ekranından AI sağlayıcısı seçilip doğrulanana kadar başlamaz.")
     where = proj["name"] if proj else (folder["name"] if folder else "proje seçilmedi")
     out["notes"] = notes
-    out["message"] = f"{spec['label']} → {agent.name} ({where})."
+    out["message"] = f"{spec['label']} → {display_name(agent)} ({where})."
     return out

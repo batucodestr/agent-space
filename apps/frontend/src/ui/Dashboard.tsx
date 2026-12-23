@@ -12,8 +12,7 @@ const stColor: Record<string, string> = { idle: "var(--info)", working: "var(--o
 
 function Stat({ icon, label, value, hint, color, onClick }: { icon: IconName; label: string; value: number | string | null; hint?: string; color: string; onClick?: () => void }) {
   return (
-    <button className="stat" onClick={onClick} style={{ textAlign: "left", cursor: onClick ? "pointer" : "default", color: "inherit", font: "inherit" }}>
-      <span className="glyph" style={{ color }}><Icon name={icon} size={38} /></span>
+    <button className="stat" onClick={onClick} style={{ cursor: onClick ? "pointer" : "default" }}>
       <span className="label"><span style={{ color }}><Icon name={icon} size={15} /></span>{label}</span>
       {value === null ? <span className="skeleton" style={{ height: 34, width: 70 }} /> : <span className="value">{value}</span>}
       <span className="hint">{hint ?? " "}</span>

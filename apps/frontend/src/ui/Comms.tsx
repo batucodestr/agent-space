@@ -13,9 +13,9 @@ export default function Comms() {
   return (
     <div style={page}>
       <Intro>Ajanlara kısa mesaj bırakın; mesaj ajanın bir sonraki görevinde kendisine iletilir. Ajanların birbirine ve size yazdıkları da burada görünür.</Intro>
-      <div style={{ ...card, display: "flex", gap: 6, maxWidth: 760 }}>
+      <div style={{ ...card, display: "flex", flexWrap: "wrap", gap: 6, maxWidth: 760 }}>
         <select aria-label="Alıcı" style={input} value={to} onChange={(e) => setTo(e.target.value)}>{Object.values(agents).map((a) => <option key={a.id} value={a.id}>{agentName(a)}</option>)}</select>
-        <input style={{ ...input, flex: 1 }} placeholder="ajana mesaj (sonraki görevle birlikte iletilir)" value={text} onChange={(e) => setText(e.target.value)} />
+        <input style={{ ...input, flex: "1 1 200px", minWidth: 0 }} placeholder="ajana mesaj (sonraki görevle birlikte iletilir)" value={text} onChange={(e) => setText(e.target.value)} />
         <button style={btn} disabled={!text.trim()} onClick={() => post("/api/messages", { to, text }).then(() => { setText(""); setErr(null); load(); }).catch((e) => setErr(e.message))}>Gönder</button>
       </div>
       <Err e={err} />

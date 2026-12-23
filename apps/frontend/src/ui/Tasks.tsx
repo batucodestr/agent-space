@@ -35,7 +35,7 @@ export default function Tasks() {
         <div><button style={btn} disabled={!aid || !prompt.trim()} onClick={create}>Görevi kuyruğa ekle</button> <span style={{ fontSize: 12, color: "var(--text-2)" }}>ajanın doğrulanmış çalışma ortamı olup boştayken başlar</span></div>
         <Err e={err} />
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(220px, 1fr))", gap: 12, alignItems: "start" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12, alignItems: "start" }}>
         {COLS.map(([name, sts]) => (
           <div key={name} style={{ display: "grid", gap: 8, alignContent: "start" }}>
             <b style={{ fontSize: 13 }}>{name} ({tasks.filter((t) => sts.includes(t.status)).length})</b>

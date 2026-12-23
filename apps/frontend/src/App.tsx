@@ -48,6 +48,8 @@ function takeTokenFromFragment() {
   if (m) { setToken(m[1]); history.replaceState(null, "", location.pathname + location.search); }
 }
 takeTokenFromFragment();
+// the desktop launcher may hand a fresh token to a tab that is already open: only the fragment changes, the page does not reload
+window.addEventListener("hashchange", () => { if (location.hash.startsWith("#token=")) { takeTokenFromFragment(); location.reload(); } });
 
 export default function App() {
   const authed = !!getToken();

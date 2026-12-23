@@ -155,7 +155,7 @@ function Tasks({ last, setErr }: { last?: string; setErr: (e: string | null) => 
   const create = () => post("/api/content/tasks", { title, topic, format, language }).then((t) => { setTitle(""); setTopic(""); setErr(null); setSel(t.id); load(); }).catch((e) => setErr(e.message));
   const formats = { ...meta.formats, __aspects: meta.aspects };
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "300px minmax(0, 1fr)", gap: 16, alignItems: "start" }}>
+    <div className="split-2" style={{ ["--split" as string]: "300px", gap: 16, alignItems: "start" }}>
       <div style={{ display: "grid", gap: 10, minWidth: 0 }}>
         <div style={{ ...card, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 6, boxSizing: "border-box" }}>
           <b>Yeni içerik görevi</b>

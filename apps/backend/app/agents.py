@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, computed_field
 
 from .events import Event, EventBus
 
@@ -11,6 +11,20 @@ Status = Literal["idle", "working", "blocked", "offline"]
 Department = Literal["management", "development", "research", "design", "operations", "qa"]
 # LEVEL 1 READ, 2 WRITE, 3 EXECUTE, 4 ADMIN. Nobody is seeded with 4.
 PermissionLevel = Literal[1, 2, 3, 4]
+
+
+# Turkish display names of the seeded agents. The single source: the UI reads them from each agent's display_name field.
+TR_NAMES = {
+    "ceo": "CEO / Orkestratör", "project_manager": "Proje Yöneticisi", "developer": "Yazılım Geliştirici", "senior_developer": "Kıdemli Geliştirici",
+    "researcher": "Araştırmacı", "designer": "Tasarımcı", "devops": "DevOps Mühendisi", "qa": "QA Mühendisi",
+    "content_researcher": "İçerik Araştırmacısı", "content_strategist": "İçerik Stratejisti", "scriptwriter": "Senaryo Yazarı",
+    "visual_director": "Görsel Yönetmen", "media_producer": "Medya Yapımcısı", "content_qa": "İçerik Kalite Kontrol",
+}
+
+
+def display_name(agent) -> str:
+    """Name to show people: the Turkish name of a seeded agent, otherwise the agent's own name."""
+    return TR_NAMES.get(agent.id, agent.name)
 
 
 class AgentConfig(BaseModel):
@@ -27,6 +41,11 @@ class AgentConfig(BaseModel):
     status: Status = "offline"  # offline until a real runtime is attached
     current_task: str | None = None
     project_ids: list[str] = Field(default_factory=list)
+
+    @computed_field  # sent with every agent, so the UI needs no name table of its own
+    @property
+    def display_name(self) -> str:
+        return display_name(self)
 
 
 SEED = [

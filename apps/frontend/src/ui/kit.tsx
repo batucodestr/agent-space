@@ -6,8 +6,8 @@ export const input: CSSProperties = { background: "var(--bg)", border: "1px soli
 export const btn: CSSProperties = { background: "var(--surface-3)", border: "1px solid var(--border-strong)", borderRadius: "var(--radius-sm)", color: "var(--text)", padding: "7px 12px", cursor: "pointer", fontSize: 13, fontWeight: 500 };
 export const primary: CSSProperties = { ...btn, background: "var(--accent-bg)", borderColor: "var(--accent-border)" };
 export const danger: CSSProperties = { ...btn, background: "var(--err-bg)", borderColor: "var(--err-border)" };
-export const mono: CSSProperties = { fontFamily: "var(--mono)", fontSize: 12 };
-export const page: CSSProperties = { padding: 22, overflow: "auto", flex: 1, display: "grid", gap: 16, alignContent: "start", minWidth: 0 };
+export const mono: CSSProperties = { fontFamily: "var(--mono)", fontSize: 12, overflowWrap: "anywhere" };  // long paths wrap instead of widening the page
+export const page: CSSProperties = { padding: 22, overflow: "auto", flex: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16, alignContent: "start", minWidth: 0 };  // one column that never grows past the window
 
 export const Err = ({ e }: { e: string | null }) => (e ? <div style={{ color: "var(--err)", fontSize: 13, background: "var(--err-bg)", border: "1px solid var(--err-border)", borderRadius: 8, padding: "8px 10px" }}>⚠ {e}</div> : null);
 

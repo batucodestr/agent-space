@@ -2,6 +2,15 @@
 
 Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
+## [1.2.0] - 2026-12-23
+- **Yeni görünüm, "mesai sonrası ofis":** sıcak kömür grisi zemin, eylemler için masa lambası sarısı, ajan etkinliği için ekran camgöbeği. Sayfa başlıkları ve oda adları ofisle aynı dili konuşan piksel yazı tipinde (Pixelify Sans); metinler Instrument Sans. İki yazı tipi de uygulamanın içinde gelir, internetten bir şey yüklenmez.
+- **Okunur ofis:** boştaki ajanlar yalnızca durum ışığıyla görünür; ad, üzerine gelince, seçilince ya da ajanın söyleyecek bir şeyi olunca çıkar. Üst üste binen 14 etiket sorunu bitti.
+- Panel istatistikleri tek bir tablo; cam efektleri, degrade düğmeler, büyük harfli etiketler ve kartların zıplaması kaldırıldı.
+- **Telefon ve dar pencere:** 15 ekranın hiçbiri artık yana taşmıyor (Görevler, Terminal, İçerik Stüdyosu, Ayarlar, Sunucular, Projeler, İletişim düzeltildi).
+- Entegrasyon penceresi: açılınca odak içine geçer, Escape kapatır, odak açan karta döner.
+- Sohbet notlarında ajan adları artık her yerde Türkçe; adlar tek kaynaktan (arka uç) gelir.
+- Açık bir sekmeye yeni erişim token'ı gelince sayfa onu okur; Ofis'ten çıkınca çizim döngüsü hata vermeden durur.
+
 ## [1.1.1] - 2026-12-20
 - **Windows:** `.exe` çift tıklanınca açılmıyordu (`ValueError: Unable to configure formatter 'default'`). Konsolsuz uygulamada çıktı akışları yok; artık `~/.agent-space/desktop.log` dosyasına yazılıyor.
 - Windows açılış testi uygulamayı artık çift tıklamadaki gibi konsolsuz başlatır; bu tür hatalar yayından önce yakalanır.

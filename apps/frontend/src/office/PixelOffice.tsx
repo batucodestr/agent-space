@@ -112,10 +112,11 @@ export default function PixelOffice() {
           if (bubble) drawBubble(cc, x, y - (w.seated ? 6 : 0) - 24 - (isSel ? 0 : 0), bubble[0], bubble[1], t);
         } });
         const el = tagEls.current.get(a.id);
-        if (el) { const k = sRef.current; el.style.left = x * k + "px"; el.style.top = (y + 3) * k + "px"; el.classList.toggle("sel", isSel); el.style.zIndex = String(isSel || isHover ? 50 : Math.round(d)); }
+        if (el) { const k = sRef.current; el.style.visibility = "visible"; el.style.left = x * k + "px"; el.style.top = (y + 3) * k + "px"; el.classList.toggle("sel", isSel);
+          el.classList.toggle("quiet", !(isSel || isHover || (bubble && bubble[0] !== "z") || a.status === "working")); el.style.zIndex = String(isSel || isHover ? 50 : Math.round(d)); }
       }
       for (const it of sortItems(items)) it.draw(c, f);
-      (canvas.current as any).__hits = hits;
+      if (canvas.current) (canvas.current as any).__hits = hits;
 
       // atmosphere: ambient dimming, light pools, dust, vignette
       c.fillStyle = "rgba(6,9,20,0.12)"; c.fillRect(0, 0, SIZE.w, SIZE.h);
@@ -126,9 +127,10 @@ export default function PixelOffice() {
       c.globalCompositeOperation = "source-over"; c.globalAlpha = 1;
       const v = c.createRadialGradient(SIZE.w / 2, SIZE.h / 2, SIZE.h * 0.35, SIZE.w / 2, SIZE.h / 2, SIZE.w * 0.62); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.4)"); c.fillStyle = v; c.fillRect(0, 0, SIZE.w, SIZE.h);
     };
-    const loop = (now: number) => { raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; } acc += (now - last) / 1000; last = now; if (acc < frameDt) return; acc = acc % frameDt; draw(now); };
+    let stopped = false;  // a frame already queued can still fire after unmount: never draw into a removed canvas
+    const loop = (now: number) => { if (stopped) return; raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; } acc += (now - last) / 1000; last = now; if (acc < frameDt) return; acc = acc % frameDt; draw(now); };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => { stopped = true; cancelAnimationFrame(raf); };
   }, [scene]);
 
   // ---- pointer: click to select, drag to pan, wheel to zoom ----
@@ -165,7 +167,7 @@ export default function PixelOffice() {
       </div>
       <div style={{ position: "absolute", left, top, width: W, height: H }}>
         <canvas ref={canvas} width={SIZE.w} height={SIZE.h} style={{ width: W, height: H, left: 0, top: 0, cursor: "grab", touchAction: "none" }} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerLeave={() => { hover.current = null; }} />
-        {ROOMS.map((r) => { const [x, y] = iso(r.gx0 + 1.6, r.gy0 + 1.6, 14); return <div key={r.id} className="room-label" style={{ left: x * k, top: y * k, borderColor: r.accent + "55", color: "#dbe5fa", fontSize: 10.5 }}><span style={{ color: r.accent }}>■ </span>{r.label}</div>; })}
+        {ROOMS.map((r) => { const [x, y] = iso(r.gx0 + 1.6, r.gy0 + 1.6, 14); return <div key={r.id} className="room-label" style={{ left: x * k, top: y * k, borderColor: r.accent + "66" }}><span aria-hidden style={{ color: r.accent }}>■ </span>{r.label}</div>; })}
         {list.map((a) => <Tag key={a.id} a={a} sel={selected === a.id} reg={(el) => (el ? tagEls.current.set(a.id, el) : tagEls.current.delete(a.id))} />)}
       </div>
       {list.length === 0 && <div className="empty" style={{ position: "absolute", inset: 0, alignContent: "center" }}><Icon name="users" size={36} />Henüz ajan yok. Backend gönderdiği anda burada görünürler.</div>}
@@ -182,7 +184,7 @@ export default function PixelOffice() {
 
 function Tag({ a, sel, reg }: { a: Agent; sel: boolean; reg: (el: HTMLDivElement | null) => void }) {
   return (
-    <div ref={reg} className={"tag" + (sel ? " sel" : "")} style={{ left: 0, top: 0 }}>
+    <div ref={reg} className={"tag" + (sel ? " sel" : "")} style={{ left: 0, top: 0, visibility: "hidden" }}>
       <span className="sd" style={{ background: STATUS_COLOR[a.status] }} />
       <b style={{ fontWeight: 600 }}>{agentName(a)}</b>
       {(sel || a.status === "working") && a.current_task && <span className="tt">{a.current_task.slice(0, 34)}</span>}

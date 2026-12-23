@@ -59,7 +59,7 @@ function ServerCard({ s, reload }: { s: any; reload: () => void }) {
         <div key={r.path} style={{ ...mono, display: "flex", gap: 8 }}>{r.path} · L{r.level}
           <a style={{ cursor: "pointer", color: "var(--err)" }} onClick={() => api(`/api/servers/${s.id}/roots${q({ path: r.path })}`, { method: "DELETE" }).then(loadRoots).catch(fail)}>izni kaldır</a></div>
       ))}
-      <div style={{ display: "flex", gap: 6 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         <input style={{ ...input, ...mono, flex: 1 }} placeholder="/srv/projem (asla / ya da tüm ev klasörü değil)" value={rp} onChange={(e) => setRp(e.target.value)} />
         <select style={input} value={rl} onChange={(e) => setRl(+e.target.value)}><option value={1}>okuma</option><option value={2}>yazma</option><option value={3}>çalıştırma</option></select>
         <button style={btn} onClick={() => post(`/api/servers/${s.id}/roots`, { path: rp, level: rl }).then(() => { setRp(""); loadRoots(); setErr(null); }).catch(fail)}>İzin ver</button>
@@ -93,13 +93,13 @@ export default function Servers() {
       {list.length === 0 && <div style={{ color: "var(--text-3)" }}>Henüz sunucu yok.</div>}
       <div style={{ ...card, display: "grid", gap: 8, maxWidth: 640 }}>
         <b>Sunucu ekle</b>
-        <div style={{ display: "flex", gap: 6 }}>
-          <input style={{ ...input, flex: 1 }} placeholder="ad" value={f.name} onChange={(e) => set("name", e.target.value)} />
-          <input style={{ ...input, flex: 2 }} placeholder="adres veya IP" value={f.host} onChange={(e) => set("host", e.target.value)} />
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <input style={{ ...input, flex: "1 1 120px", minWidth: 0 }} placeholder="ad" value={f.name} onChange={(e) => set("name", e.target.value)} />
+          <input style={{ ...input, flex: "2 1 160px", minWidth: 0 }} placeholder="adres veya IP" value={f.host} onChange={(e) => set("host", e.target.value)} />
           <input style={{ ...input, width: 70 }} placeholder="port" value={f.port} onChange={(e) => set("port", e.target.value)} />
         </div>
-        <div style={{ display: "flex", gap: 6 }}>
-          <input style={{ ...input, flex: 1 }} placeholder="kullanıcı adı (root değil)" value={f.username} onChange={(e) => set("username", e.target.value)} />
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+          <input style={{ ...input, flex: "1 1 160px", minWidth: 0 }} placeholder="kullanıcı adı (root değil)" value={f.username} onChange={(e) => set("username", e.target.value)} />
           <select aria-label="Kimlik doğrulama türü" style={input} value={f.auth_type} onChange={(e) => set("auth_type", e.target.value)}><option value="password">parola</option><option value="key">özel anahtar</option><option value="agent">ssh-agent</option></select>
           <select aria-label="Yetki sınırı" style={input} value={f.max_level} onChange={(e) => set("max_level", e.target.value)}><option value={1}>sınır: salt okuma</option><option value={2}>sınır: okuma+yazma</option><option value={3}>sınır: çalıştırma</option></select>
         </div>
@@ -110,7 +110,7 @@ export default function Servers() {
         </>}
         <div><button style={btn} onClick={add}>Sunucuyu ekle</button></div>
         <Err e={err} />
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button style={btn} onClick={() => api("/api/discovery/tailscale").then(setTs).catch((e) => setErr(e.message))}>Tailscale cihazlarını bul</button>
           <button style={btn} onClick={() => api("/api/discovery/ssh-config").then(setCfg).catch((e) => setErr(e.message))}>~/.ssh/config sunucularını oku</button>
         </div>

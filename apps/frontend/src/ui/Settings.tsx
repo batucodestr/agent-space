@@ -32,14 +32,14 @@ export default function Settings() {
         <b>İzin verilen klasörler</b>
         <p style={{ fontSize: 12, color: "var(--text-2)" }}>Agent Space yalnızca burada eklediğiniz klasörlere dokunabilir. Kimlik bilgisi klasörleri (.ssh, .aws, .env, anahtarlar…) izinli klasörlerin içinde bile engelli kalır. 4. seviye (yönetici) hiçbir klasöre verilmez.</p>
         {roots.map((r) => (
-          <div key={r.path} style={{ display: "flex", gap: 8, alignItems: "center", margin: "6px 0" }}>
+          <div key={r.path} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", margin: "6px 0" }}>
             <span style={{ ...mono, flex: 1 }}>{r.path}</span>
             <select aria-label="Seviye" style={input} value={r.level} onChange={(e) => wrap(() => post("/api/roots", { path: r.path, level: +e.target.value }))}>{[1, 2, 3].map((l) => <option key={l} value={l}>{LEVELS[l]}</option>)}</select>
             <button style={danger} onClick={() => wrap(() => api("/api/roots" + q({ path: r.path }), { method: "DELETE" }))}>İzni kaldır</button>
           </div>
         ))}
         {roots.length === 0 && <div style={{ color: "var(--text-3)", fontSize: 13 }}>Henüz izin verilmiş klasör yok.</div>}
-        <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
           <input style={{ ...input, flex: 1 }} placeholder="/tam/yol/proje-klasörü" value={path} onChange={(e) => setPath(e.target.value)} />
           <select aria-label="Seviye" style={input} value={level} onChange={(e) => setLevel(+e.target.value)}>{[1, 2, 3].map((l) => <option key={l} value={l}>{LEVELS[l]}</option>)}</select>
           <button style={btn} onClick={() => wrap(() => post("/api/roots", { path, level }).then(() => setPath("")))}>İzin ver</button>

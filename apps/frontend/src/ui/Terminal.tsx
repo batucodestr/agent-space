@@ -20,7 +20,7 @@ export default function Terminal() {
   return (
     <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 12, padding: 12, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
     <Intro>Komutları bu makinede ya da bağlı bir sunucuda çalıştırın ve çıktıyı canlı izleyin. Riskli bulunan komutlar çalışmadan önce Onaylar ekranına düşer. Komutlar yalnızca izin verilmiş klasörlerde çalışır.</Intro>
-    <div style={{ flex: 1, display: "grid", gridTemplateColumns: "260px 1fr", gap: 12, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
+    <div className="split-2" style={{ flex: 1, gap: 12, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
       <div style={{ ...card, overflow: "auto" }}>
         <b>Çalıştırmalar</b>
         {runs.map((r) => <div key={r.id} onClick={() => setSel(r.id)} style={{ ...mono, padding: "4px 0", cursor: "pointer", color: r.id === sel ? "var(--info)" : undefined }}>{r.status === "running" ? "● " : r.exit_code === 0 ? "✔ " : "✘ "}{r.server_id ? "⇄ " : ""}{r.command.slice(0, 28)}</div>)}
@@ -38,10 +38,10 @@ export default function Terminal() {
           </div>
         ))}
         <div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <select aria-label="Makine" style={{ ...input, maxWidth: 160 }} value={sid} onChange={(e) => setSid(e.target.value)}><option value="">yerel</option>{servers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
-            <select aria-label="Çalışma klasörü" style={{ ...input, maxWidth: 260 }} value={cwd} onChange={(e) => setCwd(e.target.value)}><NoOpt when={cwds.length === 0}>İzinli klasör yok — Ayarlar'dan ekleyin</NoOpt>{cwds.map((c) => <option key={c}>{c}</option>)}</select>
-            <input style={{ ...input, ...mono, flex: 1 }} placeholder="komut (seçili klasörde sizin adınıza çalışır)" value={cmd} onChange={(e) => setCmd(e.target.value)}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <select aria-label="Makine" style={{ ...input, maxWidth: 160, minWidth: 0 }} value={sid} onChange={(e) => setSid(e.target.value)}><option value="">yerel</option>{servers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
+            <select aria-label="Çalışma klasörü" style={{ ...input, maxWidth: 260, minWidth: 0, flex: "1 1 160px" }} value={cwd} onChange={(e) => setCwd(e.target.value)}><NoOpt when={cwds.length === 0}>İzinli klasör yok — Ayarlar'dan ekleyin</NoOpt>{cwds.map((c) => <option key={c}>{c}</option>)}</select>
+            <input style={{ ...input, ...mono, flex: "1 1 220px", minWidth: 0 }} placeholder="komut (seçili klasörde sizin adınıza çalışır)" value={cmd} onChange={(e) => setCmd(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter") run(); if (e.key === "ArrowUp") { const i = Math.min(hi + 1, hist.length - 1); if (hist[i]) { setHi(i); setCmd(hist[i]); } } if (e.key === "ArrowDown") { const i = hi - 1; setHi(i); setCmd(hist[i] ?? ""); } }} />
             <button style={btn} onClick={run}>Çalıştır</button>
           </div>

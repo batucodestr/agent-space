@@ -139,7 +139,7 @@ export default function Agents() {
   return (
     <div style={{ ...page, gap: 12 }}>
     <Intro>Ajanlar, görevleri yapan yapay zekâ çalışanlarınızdır. Her ajanın bir rolü, departmanı ve yetki seviyesi vardır. Bir ajanın görev alabilmesi için çalışma ortamının (hangi modeli/CLI'yı kullanacağı) ayarlanıp doğrulanması ve bir projeye atanması gerekir.</Intro>
-    <div className="split-2" style={{ display: "grid", gap: 16, padding: 0, alignContent: "start" }}>
+    <div className="split-2" style={{ gap: 16, padding: 0, alignContent: "start" }}>
       <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
         <NewAgent onCreated={setSel} />
         {Object.values(agents).map((a) => (

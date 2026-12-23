@@ -20,7 +20,7 @@ export default function Projects() {
       <Intro>Proje, ajanların üzerinde çalışabileceği bir klasördür (genelde bir git deposu). Önce Ayarlar'dan klasöre izin verin, sonra buraya ekleyin ve hangi ajanların bu projede çalışabileceğini işaretleyin.</Intro>
       <div style={card}>
         <b>Proje ekle</b>
-        <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
           <input style={{ ...input, flex: 1 }} placeholder="/tam/klasör/yolu (izin verilmiş bir klasörün içinde)" value={path} onChange={(e) => setPath(e.target.value)} />
           <button style={btn} onClick={() => wrap(() => post("/api/projects", { path }).then(() => setPath("")))}>Ekle</button>
           <button style={btn} onClick={() => api("/api/projects/discover").then(setFound).catch((e) => setErr(e.message))}>Git depolarını bul</button>

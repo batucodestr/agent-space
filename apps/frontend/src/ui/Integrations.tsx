@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, post } from "../api";
 import { useStore } from "../store";
 import { ago } from "./describe";
@@ -46,9 +46,18 @@ function Editor({ i, projects, close, saved }: { i: Integ; projects: any[]; clos
   };
   const rotate = async () => { try { saved(await post<Integ>(`/api/integrations/${i.id}/rotate`)); } catch (e: any) { setErr(e.message); } };
   const hookUrl = i.hook_path ? `${location.origin}${i.hook_path}` : null;
+  // keyboard: focus moves into the dialog, Escape closes it, focus returns to the card that opened it
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    box.current?.querySelector<HTMLElement>("input, select, button:not(.close-x)")?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", onKey);
+    return () => { document.removeEventListener("keydown", onKey); back?.focus(); };
+  }, []); // eslint-disable-line -- once per open
   return (
     <div className="modal-scrim" onClick={close}>
-      <div className="modal" role="dialog" aria-label={`${i.label} ayarları`} onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className="modal" role="dialog" aria-modal="true" aria-label={`${i.label} ayarları`} onClick={(e) => e.stopPropagation()}>
         <header className="modal-head">
           <Logo i={i} size={44} />
           <div style={{ flex: 1, minWidth: 0 }}><h3>{i.label}</h3><div className="muted">{i.desc}</div></div>
