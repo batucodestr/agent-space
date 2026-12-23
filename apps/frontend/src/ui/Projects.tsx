@@ -6,7 +6,7 @@ import { Err, Intro, btn, card, danger, input, mono, page } from "./kit";
 
 export default function Projects() {
   const agents = useStore((s) => s.agents);
-  const [list, setList] = useState<any[]>([]); const [found, setFound] = useState<any[]>([]); const [git, setGit] = useState<Record<string, any>>({});
+  const [list, setList] = useState<any[]>([]); const [found, setFound] = useState<any[] | null>(null); const [git, setGit] = useState<Record<string, any>>({});
   const [path, setPath] = useState(""); const [err, setErr] = useState<string | null>(null);
   const load = () => api("/api/projects").then((l: any[]) => {
     setList(l);
@@ -21,14 +21,15 @@ export default function Projects() {
       <div style={card}>
         <b>Proje ekle</b>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
-          <input style={{ ...input, flex: 1 }} placeholder="/tam/klasör/yolu (izin verilmiş bir klasörün içinde)" value={path} onChange={(e) => setPath(e.target.value)} />
-          <button style={btn} onClick={() => wrap(() => post("/api/projects", { path }).then(() => setPath("")))}>Ekle</button>
-          <button style={btn} onClick={() => api("/api/projects/discover").then(setFound).catch((e) => setErr(e.message))}>Git depolarını bul</button>
+          <input aria-label="Proje klasörünün tam yolu" style={{ ...input, flex: "1 1 220px", minWidth: 0 }} placeholder="/tam/klasör/yolu (izin verilmiş bir klasörün içinde)" value={path} onChange={(e) => setPath(e.target.value)} onKeyDown={(e) => e.key === "Enter" && path.trim() && wrap(() => post("/api/projects", { path: path.trim() }).then(() => setPath("")))} />
+          <button style={btn} disabled={!path.trim()} onClick={() => wrap(() => post("/api/projects", { path: path.trim() }).then(() => setPath("")))}>Ekle</button>
+          <button style={btn} onClick={() => api("/api/projects/discover").then((r) => { setFound(r); setErr(null); }).catch((e) => setErr(e.message))}>Git depolarını bul</button>
         </div>
-        {found.map((f) => (
+        {found?.length === 0 && <div className="muted" style={{ marginTop: 8 }}>İzin verilen klasörlerde git deposu bulunamadı.</div>}
+        {(found ?? []).map((f) => (
           <div key={f.path} style={{ ...mono, display: "flex", gap: 8, marginTop: 6, alignItems: "center" }}>
             <span style={{ flex: 1 }}>{f.path}</span>
-            {f.registered ? <span style={{ color: "var(--text-3)" }}>kayıtlı</span> : <button style={btn} onClick={() => wrap(() => post("/api/projects", { path: f.path }).then(() => setFound(found.map((x) => x.path === f.path ? { ...x, registered: true } : x))))}>Kaydet</button>}
+            {f.registered ? <span style={{ color: "var(--text-3)" }}>kayıtlı</span> : <button style={btn} onClick={() => wrap(() => post("/api/projects", { path: f.path }).then(() => setFound((found ?? []).map((x) => x.path === f.path ? { ...x, registered: true } : x))))}>Kaydet</button>}
           </div>
         ))}
         <Err e={err} />
@@ -37,7 +38,7 @@ export default function Projects() {
         const g = git[p.id];
         return (
           <div key={p.id} style={card}>
-            <div style={{ display: "flex", gap: 8 }}><b style={{ flex: 1 }}>{p.name}</b><button style={danger} onClick={() => wrap(() => api(`/api/projects/${p.id}`, { method: "DELETE" }))}>Kaldır</button></div>
+            <div style={{ display: "flex", gap: 8 }}><b style={{ flex: 1 }}>{p.name}</b><button style={danger} onClick={() => confirm(`"${p.name}" projesi kaldırılsın mı? Klasör diskte kalır; ajan atamaları silinir.`) && wrap(() => api(`/api/projects/${p.id}`, { method: "DELETE" }))}>Kaldır</button></div>
             <div style={mono}>{p.path}</div>
             {g && <div style={{ fontSize: 13, margin: "6px 0" }}>⎇ {g.branch} · {g.clean ? "temiz" : `${g.files.length} değişiklik`}{g.ahead ? ` · ↑${g.ahead}` : ""}{g.behind ? ` · ↓${g.behind}` : ""}</div>}
             <div style={{ fontSize: 12, color: "var(--text-2)", marginBottom: 4 }}>Bu projede çalışmasına izin verilen ajanlar (diğerleri reddedilir):</div>

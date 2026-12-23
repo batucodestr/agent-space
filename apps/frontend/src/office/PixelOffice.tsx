@@ -188,9 +188,9 @@ export default function PixelOffice() {
       </div>
       {list.length === 0 && <div className="empty" style={{ position: "absolute", inset: 0, alignContent: "center" }}><Icon name="users" size={36} />Henüz ajan yok. Backend gönderdiği anda burada görünürler.</div>}
       <div className="office-tools">
-        <button className="tool-btn" title="Yakınlaştır" onClick={() => { manual.current = true; setS((v) => Math.min(10 * dpr, (v || dpr) + dpr)); }}>+</button>
-        <button className="tool-btn" title="Uzaklaştır" onClick={() => { manual.current = true; setS((v) => Math.max(dpr, (v || dpr) - dpr)); }}>−</button>
-        <button className="tool-btn" title="Pencereye sığdır" onClick={fit}><Icon name="fit" size={16} /></button>
+        <button className="tool-btn" title="Yakınlaştır" aria-label="Yakınlaştır" onClick={() => { manual.current = true; setS((v) => Math.min(10 * dpr, (v || dpr) + dpr)); }}>+</button>
+        <button className="tool-btn" title="Uzaklaştır" aria-label="Uzaklaştır" onClick={() => { manual.current = true; setS((v) => Math.max(dpr, (v || dpr) - dpr)); }}>−</button>
+        <button className="tool-btn" title="Pencereye sığdır" aria-label="Pencereye sığdır" onClick={fit}><Icon name="fit" size={16} /></button>
       </div>
     </div>
     <OfficeChat />

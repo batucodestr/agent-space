@@ -1,0 +1,1 @@
+- [Agent Space QA conventions](project_agent_space_qa_conventions.md) — token-gate start, gate KD pattern, safety no-click list, parallel numbering, task/message cleanup limits, Files-view seeding/cleanup, content-studio mock rules

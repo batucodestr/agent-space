@@ -1,0 +1,1 @@
+- [View routing + TokenGate](project_view_routing.md) — no URL router; views from Shell.tsx NAV, labels in tr.ts, single TokenGate, no roles

@@ -619,7 +619,7 @@ class Runner:
         if t and t["status"] == "queued":
             with Session(self.svc.engine) as s:
                 r = s.get(TaskRow, tid)
-                r.status, r.error, r.finished = "cancelled", "cancelled before it started", time.time()
+                r.status, r.error, r.finished = "cancelled", "başlamadan iptal edildi", time.time()
                 s.commit()
             self.svc.bus.publish(Event(type="task.completed", agent_id=t["agent_id"], source="runtime", payload=dict(task_id=tid, status="cancelled", error=None)))
             self.svc.audit.record("user", "task.cancel", tid)

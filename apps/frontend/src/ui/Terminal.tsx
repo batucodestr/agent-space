@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, post } from "../api";
 import { useStore } from "../store";
-import { Err, Intro, NoOpt, btn, card, danger, input, mono } from "./kit";
+import { Err, Intro, NoOpt, btn, card, danger, input, mono, tap } from "./kit";
 
 export default function Terminal() {
   const { runOutput, runDone, events } = useStore();
@@ -11,7 +11,11 @@ export default function Terminal() {
   const [err, setErr] = useState<string | null>(null); const [hist, setHist] = useState<string[]>([]); const [hi, setHi] = useState(-1);
   const refresh = () => { api("/api/runs").then(setRuns); api("/api/approvals?status=pending").then(setApprovals); };
   useEffect(() => { api("/api/servers").then(setServers).catch(() => {}); refresh(); }, []);
-  useEffect(() => { Promise.all([api("/api/projects"), api(sid ? `/api/servers/${sid}/roots` : "/api/roots")]).then(([p, r]) => { const l = [...p.filter((x: any) => (x.server_id ?? "") === sid).map((x: any) => x.path), ...r.filter((x: any) => x.level >= 3).map((x: any) => x.path)]; setCwds([...new Set<string>(l)]); setCwd(l[0] ?? ""); }); }, [sid]);
+  useEffect(() => { Promise.all([api("/api/projects"), api(sid ? `/api/servers/${sid}/roots` : "/api/roots")]).then(([p, r]) => {
+    // commands need level 3: a folder's level comes from its most specific allowed root (same rule as the backend)
+    const level = (path: string) => r.filter((x: any) => path === x.path || path.startsWith(x.path.replace(/\/+$/, "") + "/")).sort((a: any, b: any) => b.path.length - a.path.length)[0]?.level ?? 0;
+    const l = [...p.filter((x: any) => (x.server_id ?? "") === sid).map((x: any) => x.path), ...r.map((x: any) => x.path)].filter((x: string) => level(x) >= 3);
+    setCwds([...new Set<string>(l)]); setCwd(l[0] ?? ""); }).catch((e) => setErr(e.message)); }, [sid]);
   const last = events[0]?.id; useEffect(refresh, [last]);
   useEffect(() => { if (sel && !runOutput[sel]) api(`/api/runs/${sel}`).then((r) => useStore.setState((s) => ({ runOutput: { ...s.runOutput, [sel]: r.output } }))); }, [sel]);
   const run = () => { if (!cmd.trim()) return; setHist([cmd, ...hist]); setHi(-1);
@@ -23,7 +27,7 @@ export default function Terminal() {
     <div className="split-2" style={{ flex: 1, gap: 12, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
       <div style={{ ...card, overflow: "auto" }}>
         <b>Çalıştırmalar</b>
-        {runs.map((r) => <div key={r.id} onClick={() => setSel(r.id)} style={{ ...mono, padding: "4px 0", cursor: "pointer", color: r.id === sel ? "var(--info)" : undefined }}>{r.status === "running" ? "● " : r.exit_code === 0 ? "✔ " : "✘ "}{r.server_id ? "⇄ " : ""}{r.command.slice(0, 28)}</div>)}
+        {runs.map((r) => <div key={r.id} {...tap(() => setSel(r.id))} style={{ ...mono, padding: "4px 0", cursor: "pointer", color: r.id === sel ? "var(--info)" : undefined }}>{r.status === "running" ? "● " : r.exit_code === 0 ? "✔ " : "✘ "}{r.server_id ? "⇄ " : ""}{r.command.slice(0, 28)}</div>)}
         {runs.length === 0 && <div style={{ color: "var(--text-3)", fontSize: 12 }}>Henüz çalıştırma yok.</div>}
       </div>
       <div style={{ display: "grid", gridTemplateRows: "auto auto 1fr", gap: 10, minWidth: 0, overflow: "hidden" }}>
@@ -33,7 +37,7 @@ export default function Terminal() {
             <div style={mono}>{a.cwd} $ {a.command}</div>
             <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
               <button style={btn} onClick={() => post(`/api/approvals/${a.id}/approve`).then((r) => { if (r.run) setSel(r.run.run_id); refresh(); }).catch((e) => setErr(e.message))}>Onayla ve çalıştır</button>
-              <button style={danger} onClick={() => post(`/api/approvals/${a.id}/reject`).then(refresh)}>Reddet</button>
+              <button style={danger} onClick={() => post(`/api/approvals/${a.id}/reject`).then(refresh).catch((e) => setErr(e.message))}>Reddet</button>
             </div>
           </div>
         ))}
@@ -41,9 +45,9 @@ export default function Terminal() {
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <select aria-label="Makine" style={{ ...input, maxWidth: 160, minWidth: 0 }} value={sid} onChange={(e) => setSid(e.target.value)}><option value="">yerel</option>{servers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
             <select aria-label="Çalışma klasörü" style={{ ...input, maxWidth: 260, minWidth: 0, flex: "1 1 160px" }} value={cwd} onChange={(e) => setCwd(e.target.value)}><NoOpt when={cwds.length === 0}>İzinli klasör yok — Ayarlar'dan ekleyin</NoOpt>{cwds.map((c) => <option key={c}>{c}</option>)}</select>
-            <input style={{ ...input, ...mono, flex: "1 1 220px", minWidth: 0 }} placeholder="komut (seçili klasörde sizin adınıza çalışır)" value={cmd} onChange={(e) => setCmd(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter") run(); if (e.key === "ArrowUp") { const i = Math.min(hi + 1, hist.length - 1); if (hist[i]) { setHi(i); setCmd(hist[i]); } } if (e.key === "ArrowDown") { const i = hi - 1; setHi(i); setCmd(hist[i] ?? ""); } }} />
-            <button style={btn} onClick={run}>Çalıştır</button>
+            <input aria-label="Komut" style={{ ...input, ...mono, flex: "1 1 220px", minWidth: 0 }} placeholder="komut (seçili klasörde sizin adınıza çalışır)" value={cmd} onChange={(e) => setCmd(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") run(); if (e.key === "ArrowUp") { const i = Math.min(hi + 1, hist.length - 1); if (hist[i]) { setHi(i); setCmd(hist[i]); } } if (e.key === "ArrowDown") { const i = Math.max(hi - 1, -1); setHi(i); setCmd(hist[i] ?? ""); } }} />
+            <button style={btn} onClick={run} disabled={!cwd || !cmd.trim()}>Çalıştır</button>
           </div>
           <Err e={err} />
         </div>

@@ -28,6 +28,7 @@ export const tr = {
   "gate.help": "Backend'in ilk çalıştırmada oluşturduğu erişim token'ını yapıştırın. Token ~/.agent-space/token dosyasında saklanır.",
   "gate.placeholder": "Erişim token'ı", "gate.unlock": "Kilidi aç",
   "gate.note": "Token yalnızca bu tarayıcı sekmesinde tutulur (sessionStorage).",
+  "gate.rejected": "Bu token kabul edilmedi. ~/.agent-space/token dosyasındaki güncel token'ı yapıştırın.",
   "common.loading": "Yükleniyor…",
   "settings.language": "Arayüz dili",
   "vault.title": "Anahtar kasası",

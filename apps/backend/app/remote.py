@@ -389,10 +389,10 @@ class Remote:
             raise ValueError("'..' is not allowed")
         p = posixpath.normpath(path)
         if not p.startswith("/"):
-            raise ValueError("absolute path required")
+            raise ValueError("tam (mutlak) bir yol gerekli")
         roots = self.roots(sid)
         if not any(self._within(p, r["path"]) for r in roots):
-            raise AccessDenied("path is outside the authorized directories of this server")
+            raise AccessDenied("bu yol, bu sunucuda izin verilen klasörlerin dışında")
         c = await self.conn(sid)
         async with c.start_sftp_client() as sftp:
             try:
@@ -488,7 +488,7 @@ class Remote:
         if ".git" in real.split("/"):
             raise AccessDenied("writing inside .git is not allowed")
         if len(content.encode()) > MAX_READ:
-            raise ValueError("content too large")
+            raise ValueError("içerik çok büyük")
         try:
             cur = await self.read_file(sid, real, actor)
             if cur.get("binary"):

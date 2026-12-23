@@ -1,0 +1,454 @@
+{
+ "version": 3,
+ "generatedAt": "2026-12-23T15:23:03+00:00",
+ "framework": "vite-react-spa (views via zustand store, no URL router; auto-detection said 'plain')",
+ "devUrl": "http://localhost:8799/",
+ "stack": {
+  "languages": [
+   "typescript",
+   "python"
+  ],
+  "runtime": "node + python (FastAPI backend)",
+  "packageManager": "pnpm",
+  "buildTool": "vite",
+  "repoType": "monorepo (apps/frontend, apps/backend)",
+  "uiLibraries": [],
+  "stateManagement": [
+   "zustand"
+  ],
+  "forms": [],
+  "validation": [
+   "pydantic (backend)"
+  ],
+  "httpClient": [
+   "fetch"
+  ],
+  "styling": [
+   "plain css"
+  ],
+  "testFrameworks": [
+   "vitest",
+   "pytest"
+  ],
+  "e2eFrameworks": [
+   "playwright (QA agents)"
+  ],
+  "nodeVersion": "22"
+ },
+ "integrations": {
+  "github": {
+   "enabled": true,
+   "mcpServer": "github"
+  },
+  "jira": {
+   "enabled": false,
+   "mcpServer": null
+  },
+  "azureDevOps": {
+   "enabled": false,
+   "mcpServer": null
+  }
+ },
+ "settingsSnapshot": {
+  "browserEngine": "playwright (isolated, headless)",
+  "parallelAnalyzers": 3,
+  "parallelAuthors": 4,
+  "taskDepth": "deep",
+  "maxTasksPerRoute": 6,
+  "authMode": "none (token via QA_TOKEN env + /#token= deep link)"
+ },
+ "auth": {
+  "mode": "token-gate",
+  "defaultRole": "anonymous",
+  "credentialSource": "QA_TOKEN environment variable (the backend's ~/.agent-space/token)",
+  "rolesUsed": [
+   "anonymous"
+  ],
+  "rolesConfigured": [
+   "anonymous"
+  ]
+ },
+ "routes": [
+  {
+   "path": "/",
+   "view": "office",
+   "sourceFile": "apps/frontend/src/office/PixelOffice.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/office/PixelOffice.tsx",
+    "apps/frontend/src/office/OfficeChat.tsx",
+    "apps/frontend/src/ui/AgentPanel.tsx"
+   ],
+   "navigate": "sidebar button 'Ofis' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T01-office-load-and-hud",
+    "T02-office-agent-panel",
+    "T03-office-agent-panel-actions",
+    "T04-office-zoom-and-pan",
+    "T05-office-chat-plan",
+    "T06-office-chat-approve-run"
+   ],
+   "fingerprint": "2fad5947346f7fc1f354546b3b5e5a3e86ac0e87f40cce85ecb2a7d594214c5f"
+  },
+  {
+   "path": "/",
+   "view": "dashboard",
+   "sourceFile": "apps/frontend/src/ui/Dashboard.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Dashboard.tsx"
+   ],
+   "navigate": "sidebar button 'Panel' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T07-dashboard-overview-live-stats",
+    "T08-dashboard-stat-grid-layout",
+    "T09-dashboard-card-navigation",
+    "T10-dashboard-system-health-and-events",
+    "T11-dashboard-agent-panel",
+    "T12-dashboard-agent-panel-queue-task"
+   ],
+   "fingerprint": "fa851940581fcada1371a7f90ee45c202ca5fe7286ef3900f4d3ea2f50a522b2"
+  },
+  {
+   "path": "/",
+   "view": "agents",
+   "sourceFile": "apps/frontend/src/ui/Agents.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Agents.tsx"
+   ],
+   "navigate": "sidebar button 'Ajanlar' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T13-agents-list-and-selection",
+    "T14-agents-create-agent",
+    "T15-agents-new-agent-validation",
+    "T16-agents-permission-level",
+    "T17-agents-ai-model-and-runtime",
+    "T18-agents-run-task-and-task-list"
+   ],
+   "fingerprint": "c2072e70d8e07a2d845a04d5126ddcce9393b00f53e6408e8912fe56d0c594dc"
+  },
+  {
+   "path": "/",
+   "view": "tasks",
+   "sourceFile": "apps/frontend/src/ui/Tasks.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Tasks.tsx"
+   ],
+   "navigate": "sidebar button 'Görevler' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T19-tasks-render-and-navigation",
+    "T20-tasks-create-task",
+    "T21-tasks-form-validation",
+    "T22-tasks-destructive-cancel",
+    "T23-tasks-card-expand",
+    "T24-tasks-responsive"
+   ],
+   "fingerprint": "12ca8d1721b44cf76f451d3248546fcb3eb2985cd28950f0e9e49b6f59571a0c"
+  },
+  {
+   "path": "/",
+   "view": "approvals",
+   "sourceFile": "apps/frontend/src/ui/Approvals.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Approvals.tsx"
+   ],
+   "navigate": "sidebar button 'Onaylar' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T25-approvals-render-and-empty-state",
+    "T26-approvals-risky-command",
+    "T27-approvals-file-change",
+    "T28-approvals-integration-action",
+    "T29-approvals-mixed-inbox-badge-live",
+    "T30-approvals-error-paths"
+   ],
+   "fingerprint": "b5623c684529e48020f98e6af8b49766c967bd2614ca325b0a78f69da1810d5f"
+  },
+  {
+   "path": "/",
+   "view": "comms",
+   "sourceFile": "apps/frontend/src/ui/Comms.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Comms.tsx"
+   ],
+   "navigate": "sidebar button 'İletişim' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T31-comms-render-and-recipient",
+    "T32-comms-composer-validation",
+    "T33-comms-send-message",
+    "T34-comms-error-paths",
+    "T35-comms-responsive"
+   ],
+   "fingerprint": "ae1316fa75a0f4c7f909fe25571e47f51355c1e5d21f41d26c403cdf0263c72f"
+  },
+  {
+   "path": "/",
+   "view": "content",
+   "sourceFile": "apps/frontend/src/ui/Content.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Content.tsx"
+   ],
+   "navigate": "sidebar button 'İçerik Stüdyosu' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T37-content-tabs-and-render",
+    "T38-content-create-task",
+    "T39-content-script-and-image-generation",
+    "T40-content-video-assembly",
+    "T41-content-approval-queue",
+    "T42-content-settings-config"
+   ],
+   "fingerprint": "6431b8c67a4e1f8f915a884fc0e38c398e1c2e5f2971ca88bd4cbda07bd363b7"
+  },
+  {
+   "path": "/",
+   "view": "projects",
+   "sourceFile": "apps/frontend/src/ui/Projects.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Projects.tsx"
+   ],
+   "navigate": "sidebar button 'Projeler' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T43-projects-render-and-navigation",
+    "T44-projects-add-project",
+    "T45-projects-add-validation",
+    "T46-projects-discover-and-register",
+    "T47-projects-agent-assignment",
+    "T48-projects-destructive-remove"
+   ],
+   "fingerprint": "18e28838f890458e41cbae29432e60d2dd573a8eca2aaf68d0f0f3435bd5aaeb"
+  },
+  {
+   "path": "/",
+   "view": "files",
+   "sourceFile": "apps/frontend/src/ui/Files.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Files.tsx"
+   ],
+   "navigate": "sidebar button 'Dosyalar' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T49-files-browse-navigate",
+    "T50-files-open-text-and-binary",
+    "T51-files-edit-save",
+    "T52-files-search",
+    "T53-files-pending-changes-mocked",
+    "T54-files-machine-switch-remote-mocked"
+   ],
+   "fingerprint": "5f1f4fda64785b91cf6ad48b6791f8c373c3e407daba834c3971922649676f6e"
+  },
+  {
+   "path": "/",
+   "view": "integrations",
+   "sourceFile": "apps/frontend/src/ui/Integrations.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Integrations.tsx"
+   ],
+   "navigate": "sidebar button 'Entegrasyonlar' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T55-integrations-render-tabs-search",
+    "T56-integrations-editor-modal-keyboard",
+    "T57-integrations-save-and-test-mocked",
+    "T58-integrations-form-validation",
+    "T59-integrations-web-seed-and-remove",
+    "T60-integrations-incoming-hook-and-actions"
+   ],
+   "fingerprint": "1d93c28d08c3828f5d7b7d7fd2578619cde8a70ce8dfe75d38e0ea8064e95663"
+  },
+  {
+   "path": "/",
+   "view": "terminal",
+   "sourceFile": "apps/frontend/src/ui/Terminal.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Terminal.tsx"
+   ],
+   "navigate": "sidebar button 'Terminal' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T61-terminal-render-and-folder-list",
+    "T62-terminal-run-command",
+    "T63-terminal-command-validation-and-errors",
+    "T64-terminal-command-history",
+    "T65-terminal-destructive-kill-and-approvals",
+    "T66-terminal-responsive-and-a11y"
+   ],
+   "fingerprint": "9e08cb9d97646ac5d27752fcc9630a671c8d9281f97304fa07df104356e009c1"
+  },
+  {
+   "path": "/",
+   "view": "servers",
+   "sourceFile": "apps/frontend/src/ui/Servers.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Servers.tsx"
+   ],
+   "navigate": "sidebar button 'Sunucular' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T67-servers-render-and-empty-state",
+    "T68-servers-auth-type-conditional-fields",
+    "T69-servers-add-and-remove-server",
+    "T70-servers-form-validation",
+    "T71-servers-discovery-tailscale-ssh-config",
+    "T72-servers-server-card-actions"
+   ],
+   "fingerprint": "d351431c40d8dc88684fd5e40f867a58006e401c34feef0183fe333a4def818e"
+  },
+  {
+   "path": "/",
+   "view": "usage",
+   "sourceFile": "apps/frontend/src/ui/UsageDiag.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/UsageDiag.tsx"
+   ],
+   "navigate": "sidebar button 'Kullanım ve Maliyet' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T73-usage-view-render",
+    "T74-usage-populated-tables",
+    "T75-usage-budget-save",
+    "T76-usage-budget-validation",
+    "T77-usage-known-defects",
+    "T78-usage-narrow-and-refresh"
+   ],
+   "fingerprint": "bfea17eba16c4817cb541403cc79d93072f2b76cd8c338e0ac36fe7a5b46f2e7"
+  },
+  {
+   "path": "/",
+   "view": "settings",
+   "sourceFile": "apps/frontend/src/ui/Settings.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/Settings.tsx",
+    "apps/frontend/src/ui/AIProviders.tsx",
+    "apps/frontend/src/ui/Vault.tsx"
+   ],
+   "navigate": "sidebar button 'Ayarlar' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T79-settings-sections-and-language",
+    "T80-settings-claude-keyless-card",
+    "T81-settings-provider-key-form-validation",
+    "T82-settings-provider-key-lifecycle-mocked",
+    "T83-settings-allowed-folders",
+    "T84-settings-security-vault-audit"
+   ],
+   "fingerprint": "1a52faae906d22e638a92fdd0e67fdde4d72f794dfa673398c747f356ee0ca3f"
+  },
+  {
+   "path": "/",
+   "view": "diagnostics",
+   "sourceFile": "apps/frontend/src/ui/UsageDiag.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/ui/UsageDiag.tsx"
+   ],
+   "navigate": "sidebar button 'Sistem Tanılama' (exact-name role locator)",
+   "requiresAuth": true,
+   "rolesAllowed": [],
+   "guards": [
+    "TokenGate"
+   ],
+   "httpMethods": [],
+   "tasks": [
+    "T85-diagnostics-open-and-read-checklist",
+    "T86-diagnostics-rerun-and-error-handling",
+    "T87-diagnostics-known-defects"
+   ],
+   "fingerprint": "bfea17eba16c4817cb541403cc79d93072f2b76cd8c338e0ac36fe7a5b46f2e7"
+  },
+  {
+   "path": "/",
+   "view": "token-gate",
+   "sourceFile": "apps/frontend/src/App.tsx",
+   "sourceFiles": [
+    "apps/frontend/src/App.tsx",
+    "apps/frontend/src/api.ts"
+   ],
+   "navigate": "open / with no token",
+   "requiresAuth": false,
+   "rolesAllowed": [],
+   "guards": [],
+   "httpMethods": [],
+   "tasks": [
+    "T91-token-gate-render-and-manual-unlock",
+    "T92-token-gate-invalid-and-wrong-token",
+    "T93-token-gate-deep-link-fragment",
+    "T94-token-gate-hashchange-open-tab"
+   ],
+   "fingerprint": "5a19c999a52da651628ac997459879cba8f4368191d3149868387419757f7b42"
+  }
+ ]
+}

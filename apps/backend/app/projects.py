@@ -55,13 +55,13 @@ class Projects:
     def add(self, path: str, name: str | None = None, config: dict | None = None) -> dict:
         real = self.svc.perms.resolve(path, READ)
         if not real.is_dir():
-            raise ValueError("project path must be a directory")
+            raise ValueError("proje yolu bir klasör olmalı")
         return self.insert(str(real), name or real.name, config, None)
 
     def insert(self, real: str, name: str, config: dict | None, server_id: str | None) -> dict:
         with Session(self.svc.engine) as s:
             if s.scalar(select(ProjectRow).where(ProjectRow.path == real, ProjectRow.server_id == server_id)):
-                raise Conflict("project already registered")
+                raise Conflict("bu proje zaten kayıtlı")
             row = ProjectRow(id=uuid.uuid4().hex[:10], name=name, path=real, server_id=server_id, agent_ids=[], config=config or {}, created=time.time())
             s.add(row)
             s.commit()

@@ -2,6 +2,28 @@
 
 Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
+## [1.4.0] - 2026-12-23
+Uçtan uca QA taramasında (16 ekran, gerçek tarayıcı) bulunan hatalar düzeltildi; `QA-tests/` altında 90 test görevlik bir QA kataloğu eklendi.
+
+**Hatalar**
+- Terminal: "Çalışma klasörü" listesi komut çalıştırma izni (seviye 3) olmayan klasörleri de öneriyordu, komut her seferinde 403 alıyordu. Artık yalnızca çalıştırılabilen klasörler listelenir; klasör yoksa "Çalıştır" devre dışı.
+- Terminal: komut geçmişinde aşağı oka fazla basınca yukarı ok eski komutları getirmiyordu.
+- Sunucudan gelen doğrulama hataları `⚠ [object Object]` olarak görünüyordu; artık okunur metin.
+- Kullanım: bütçe alanları kaydetmeden önce denetlenir; dolar limiti 0 ile engelleme onay ister; Kaydet sırasında düğme kilitlenir.
+- Token ekranı: reddedilen token için açıklayıcı mesaj; yalnızca boşluk girilince düğme açılmaz; geçersiz `#token=` parçaları adres çubuğunda kalmaz.
+- Dosyalar: izinli klasörün en üstünde ".." gösterilmez; arama Enter ile çalışır, boş arama gönderilmez, sonuç yoksa "Eşleşme yok." yazar, klasör değişince eski sonuçlar temizlenir.
+- Silme işlemleri onay ister: proje kaldırma, klasör iznini kaldırma (Ayarlar ve sunucular).
+- İletişim: Enter ile gönderme, metin kırpılır, 4000 karakter sınırı, gönderirken düğme kilitlenir.
+- Sunucular: port 1–65535 tam sayı olarak denetlenir; ~/.ssh/config'ten doldururken `root` kullanıcısı alınmaz.
+- Entegrasyonlar: arama baştaki/sondaki boşlukları yok sayar ve Türkçe büyük/küçük harfi doğru eşler (İ/i); sonuç yoksa mesaj gösterir.
+- Sistem Tanılama: bilinmeyen bir durum değeri ekranı çökertmez. İçerik Stüdyosu: istek hataları gösterilir, sayı alanları denetlenir.
+- Arka uç hata mesajları ve kalan İngilizce arayüz metinleri Türkçeleştirildi.
+
+**Erişilebilirlik**
+- Tıklanabilir liste satırları (ajanlar, görevler, dosyalar, çalıştırmalar, içerik görevleri, sunucu keşfi) klavyeyle seçilebilir (Enter/Boşluk).
+- Entegrasyon penceresi odağı içinde tutar ve arka sayfanın kaymasını kilitler; ajan paneli Escape ile kapanır.
+- Hata kutuları ekran okuyuculara duyurulur (`role="alert"`); sekme ve seçim düğmeleri durumlarını bildirir (`aria-pressed`); yakınlaştırma düğmeleri ve etiketsiz alanlar adlandırıldı.
+
 ## [1.3.0] - 2026-12-23
 - **Ofis uzayda süzülüyor:** binanın arkası artık uzay boşluğu. Yıldızlar binayla aynı piksel ölçeğinde çizilir (yakınlaştırınca onlar da büyür), uygulamanın iki ışığından (ekran camgöbeği, lamba sarısı) iki silik bulutsu ve uzakta küçük, halkalı bir gezegen var. Gökyüzü yalnızca boyut değişince bir kez çizilir; tek hareketi çok yavaş bir kayma ve "hareketi azalt" açıksa o da durur.
 - Ofis tuvali binanın dışında saydam; ışık, toz ve vinyet yalnızca binanın üzerine düşer.

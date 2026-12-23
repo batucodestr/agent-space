@@ -5,7 +5,7 @@ import { useStore } from "../store";
 import { ST } from "./describe";
 import { DEPT_TR } from "../office/OfficeChat";
 import { UsageLine, useProviders } from "./AIProviders";
-import { Err, Intro, NoOpt, btn, card, danger, input, mono, page } from "./kit";
+import { Err, Intro, NoOpt, btn, card, danger, input, mono, page, tap } from "./kit";
 
 const stColor: Record<string, string> = { idle: "var(--ok)", working: "var(--info)", blocked: "var(--err)", offline: "var(--text-3)" };
 
@@ -104,7 +104,7 @@ function Detail({ id }: { id: string }) {
       <b style={{ fontSize: 13 }}>Görevler</b>
       {tasks.map((t) => (
         <div key={t.id} style={card}>
-          <div style={{ cursor: "pointer" }} onClick={() => setOpen(open === t.id ? null : t.id)}><b style={{ color: t.status === "done" ? "var(--ok)" : t.status === "failed" ? "var(--err)" : "var(--info)" }}>{t.status}</b> · {t.prompt.slice(0, 90)} · {t.steps.length} araç çağrısı</div>
+          <div style={{ cursor: "pointer" }} {...tap(() => setOpen(open === t.id ? null : t.id))} aria-expanded={open === t.id}><b style={{ color: t.status === "done" ? "var(--ok)" : t.status === "failed" ? "var(--err)" : "var(--info)" }}>{t.status}</b> · {t.prompt.slice(0, 90)} · {t.steps.length} araç çağrısı</div>
           {open === t.id && <div style={{ ...mono, display: "grid", gap: 4, marginTop: 8 }}>
             {t.steps.map((s: any, i: number) => <div key={i} style={{ color: s.ok ? undefined : "var(--err)" }}>{s.ok ? "✔" : "✘"} {s.tool}({JSON.stringify(s.args)}) → {s.output.slice(0, 120)}</div>)}
             {t.result && <pre style={{ whiteSpace: "pre-wrap", margin: "6px 0 0" }}>{t.result}</pre>}{t.error && <div style={{ color: "var(--err)" }}>{t.error}</div>}</div>}
@@ -128,7 +128,7 @@ function NewAgent({ onCreated }: { onCreated: (id: string) => void }) {
       <select aria-label="Departman" style={input} value={f.department} onChange={(e) => setF({ ...f, department: e.target.value })}>{Object.entries(DEPT_TR).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
       <textarea style={{ ...input, minHeight: 60 }} aria-label="Talimatlar" placeholder="Bu ajan ne yapar, nelere dikkat eder? (isteğe bağlı)" value={f.instr} onChange={(e) => setF({ ...f, instr: e.target.value })} />
       <div style={{ fontSize: 11.5, color: "var(--text-3)" }}>Yeni ajan 1. seviye (yalnızca okuma) yetkisiyle başlar ve çevrimdışıdır; runtime'ı ayarlanınca çalışır.</div>
-      <div style={{ display: "flex", gap: 8 }}><button style={btn} disabled={!f.name.trim()} onClick={create}>Oluştur</button><button style={btn} onClick={() => setOpen(false)}>Vazgeç</button></div>
+      <div style={{ display: "flex", gap: 8 }}><button style={btn} disabled={!f.name.trim()} onClick={create}>Oluştur</button><button style={btn} onClick={() => { setOpen(false); setF({ name: "", role: "", department: "development", instr: "" }); setErr(null); }}>Vazgeç</button></div>
       <Err e={err} />
     </div>
   );
@@ -143,7 +143,7 @@ export default function Agents() {
       <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
         <NewAgent onCreated={setSel} />
         {Object.values(agents).map((a) => (
-          <div key={a.id} onClick={() => setSel(a.id)} style={{ ...card, padding: 10, cursor: "pointer", borderColor: sel === a.id ? "var(--accent-border)" : "var(--border)" }}>
+          <div key={a.id} {...tap(() => setSel(a.id))} aria-pressed={sel === a.id} style={{ ...card, padding: 10, cursor: "pointer", borderColor: sel === a.id ? "var(--accent-border)" : "var(--border)" }}>
             <span style={{ color: stColor[a.status] }}>●</span> <b>{agentName(a)}</b>
             <div style={{ fontSize: 11, color: "var(--text-3)" }}>{ST[a.status] ?? a.status} · S{a.permission_level} · {a.provider === "unconfigured" ? "ayarlanmamış" : a.provider}</div>
           </div>

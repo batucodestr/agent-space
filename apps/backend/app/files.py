@@ -68,13 +68,13 @@ class Files:
         if ".git" in real.parts:
             raise AccessDenied("writing inside .git is not allowed")
         if len(content.encode()) > MAX_READ:
-            raise ValueError("content too large")
+            raise ValueError("içerik çok büyük")
         if real.is_dir():
             raise ValueError("path is a directory")
         before = real.read_bytes().decode("utf-8", errors="replace") if real.exists() else ""  # bytes: keep \r\n, same as read_file
         before_sha = sha(before)
         if expected_sha is not None and real.exists() and expected_sha != before_sha:
-            raise Conflict("file changed on disk since it was read")
+            raise Conflict("dosya, okunduktan sonra diskte değişti; yeniden açıp tekrar deneyin")
         diff = "".join(difflib.unified_diff(before.splitlines(True), content.splitlines(True), f"a/{real.name}", f"b/{real.name}"))
         cid = uuid.uuid4().hex[:12]
         agent = actor.startswith("agent:")

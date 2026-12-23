@@ -27,14 +27,16 @@ const Diagnostics = lazy(() => import("./ui/UsageDiag").then((m) => ({ default: 
 
 
 function TokenGate() {
-  const [t, setT] = useState(""); const go = () => t && (setToken(t), location.reload()); const tr = useT();
+  const [t, setT] = useState(""); const go = () => t.trim() && (setToken(t), location.reload()); const tr = useT();
+  const [rejected] = useState(() => { const r = sessionStorage.getItem("as_token_rejected") === "1"; sessionStorage.removeItem("as_token_rejected"); return r; });
   return (
     <div className="gate">
       <div className="gate-card">
         <div className="brand" style={{ padding: 0 }}><span className="brand-mark"><Icon name="box" size={16} /></span>Agent Space</div>
         <div style={{ color: "var(--text-2)", fontSize: 13.5 }}>{tr("gate.help")}</div>
         <input aria-label={tr("gate.placeholder")} type="password" autoFocus placeholder={tr("gate.placeholder")} style={{ ...input, padding: "10px 12px" }} value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} />
-        <button style={{ ...primary, padding: "10px 12px" }} onClick={go} disabled={!t}>{tr("gate.unlock")}</button>
+        {rejected && <div role="alert" style={{ color: "var(--err)", fontSize: 13 }}>{tr("gate.rejected")}</div>}
+        <button style={{ ...primary, padding: "10px 12px" }} onClick={go} disabled={!t.trim()}>{tr("gate.unlock")}</button>
         <span style={{ color: "var(--text-3)", fontSize: 12 }}>{tr("gate.note")}</span>
       </div>
     </div>
@@ -45,11 +47,13 @@ function TokenGate() {
  *  Move it into sessionStorage and wipe it from the address bar and history straight away. */
 function takeTokenFromFragment() {
   const m = location.hash.match(/^#token=([A-Za-z0-9_-]{20,})$/);
-  if (m) { setToken(m[1]); history.replaceState(null, "", location.pathname + location.search); }
+  if (m) setToken(m[1]);
+  // never leave a token-looking fragment in the address bar or history, valid or not
+  if (location.hash.startsWith("#token=")) history.replaceState(null, "", location.pathname + location.search);
 }
 takeTokenFromFragment();
 // the desktop launcher may hand a fresh token to a tab that is already open: only the fragment changes, the page does not reload
-window.addEventListener("hashchange", () => { if (location.hash.startsWith("#token=")) { takeTokenFromFragment(); location.reload(); } });
+window.addEventListener("hashchange", () => { if (/^#token=[A-Za-z0-9_-]{20,}$/.test(location.hash)) { takeTokenFromFragment(); location.reload(); } });
 
 export default function App() {
   const authed = !!getToken();

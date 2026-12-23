@@ -23,3 +23,6 @@ keystore.json
 *.db-shm
 .DS_Store
 verify-output/
+
+# QA browser agents (temporary snapshots/logs)
+.playwright-mcp/

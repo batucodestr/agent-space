@@ -35,14 +35,14 @@ export default function Settings() {
           <div key={r.path} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", margin: "6px 0" }}>
             <span style={{ ...mono, flex: 1 }}>{r.path}</span>
             <select aria-label="Seviye" style={input} value={r.level} onChange={(e) => wrap(() => post("/api/roots", { path: r.path, level: +e.target.value }))}>{[1, 2, 3].map((l) => <option key={l} value={l}>{LEVELS[l]}</option>)}</select>
-            <button style={danger} onClick={() => wrap(() => api("/api/roots" + q({ path: r.path }), { method: "DELETE" }))}>İzni kaldır</button>
+            <button style={danger} onClick={() => confirm(`${r.path} için izin kaldırılsın mı? Ajanlar bu klasöre artık erişemez.`) && wrap(() => api("/api/roots" + q({ path: r.path }), { method: "DELETE" }))}>İzni kaldır</button>
           </div>
         ))}
         {roots.length === 0 && <div style={{ color: "var(--text-3)", fontSize: 13 }}>Henüz izin verilmiş klasör yok.</div>}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 10 }}>
-          <input style={{ ...input, flex: 1 }} placeholder="/tam/yol/proje-klasörü" value={path} onChange={(e) => setPath(e.target.value)} />
+          <input aria-label="İzin verilecek klasörün tam yolu" style={{ ...input, flex: "1 1 220px", minWidth: 0 }} placeholder="/tam/yol/proje-klasörü" value={path} onChange={(e) => setPath(e.target.value)} />
           <select aria-label="Seviye" style={input} value={level} onChange={(e) => setLevel(+e.target.value)}>{[1, 2, 3].map((l) => <option key={l} value={l}>{LEVELS[l]}</option>)}</select>
-          <button style={btn} onClick={() => wrap(() => post("/api/roots", { path, level }).then(() => setPath("")))}>İzin ver</button>
+          <button style={btn} disabled={!path.trim()} onClick={() => wrap(() => post("/api/roots", { path: path.trim(), level }).then(() => setPath("")))}>İzin ver</button>
         </div>
         <Err e={err} />
       </div>

@@ -51,9 +51,18 @@ function Editor({ i, projects, close, saved }: { i: Integ; projects: any[]; clos
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
     box.current?.querySelector<HTMLElement>("input, select, button:not(.close-x)")?.focus();
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return close();
+      if (e.key !== "Tab" || !box.current) return;  // keep Tab inside the dialog
+      const f = [...box.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex='0']")];
+      if (!f.length) return;
+      const first = f[0], lastEl = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); first.focus(); }
+    };
+    const overflow = document.body.style.overflow; document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKey);
-    return () => { document.removeEventListener("keydown", onKey); back?.focus(); };
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = overflow; back?.focus(); };
   }, []); // eslint-disable-line -- once per open
   return (
     <div className="modal-scrim" onClick={close}>
@@ -83,7 +92,7 @@ function Editor({ i, projects, close, saved }: { i: Integ; projects: any[]; clos
           {i.actions.length > 0 && (
             <div className="field">
               <span>Ajan erişimi</span>
-              <div className="seg">{(["ask", "auto", "off"] as const).map((p) => <button key={p} className={policy === p ? "on" : ""} onClick={() => setPolicy(p)}>{POLICY[p].label}</button>)}</div>
+              <div className="seg" role="group" aria-label="Ajan erişimi">{(["ask", "auto", "off"] as const).map((p) => <button key={p} aria-pressed={policy === p} className={policy === p ? "on" : ""} onClick={() => setPolicy(p)}>{POLICY[p].label}</button>)}</div>
               <div className="muted">{POLICY[policy].hint}</div>
               <div className="action-list">{i.actions.map((a) => <span key={a.name} className={"chip " + (a.write ? "warn" : "info")} title={a.desc}>{a.write ? "yazar" : "okur"} · {a.name}</span>)}</div>
             </div>
@@ -123,7 +132,7 @@ export default function Integrations() {
     .then(([l, p, a]) => { setList(l); setProjects(p); setActions(a); }).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, [last]);
   const cats = useMemo(() => [...new Map((list ?? []).map((i) => [i.category, i.category_label])).entries()], [list]);
-  const shown = (list ?? []).filter((i) => (cat === "all" || (cat === "connected" ? i.connected : i.category === cat)) && (i.label + i.desc).toLowerCase().includes(q.toLowerCase()));
+  const shown = (list ?? []).filter((i) => (cat === "all" || (cat === "connected" ? i.connected : i.category === cat)) && (i.label + " " + i.desc).toLocaleLowerCase("tr").includes(q.trim().toLocaleLowerCase("tr")));
   const connected = (list ?? []).filter((i) => i.connected).length;
   const act = (id: string, ok: boolean) => post(`/api/integration-actions/${id}/${ok ? "approve" : "reject"}`).then(load).catch((e) => setErr(e.message));
   const current = list?.find((i) => i.id === open);
@@ -136,11 +145,12 @@ export default function Integrations() {
         <div><div className="big">{actions.filter((a) => a.status === "done").length}</div><div className="muted">çalışan işlem (son 100)</div></div>
         <div className="search"><Icon name="search" size={15} /><input aria-label="Entegrasyon ara" placeholder="Ara: slack, github, arama…" value={q} onChange={(e) => setQ(e.target.value)} /></div>
       </div>
-      <div className="tabs">
-        {[["all", "Tümü"], ["connected", `Bağlı (${connected})`], ...cats].map(([id, label]) => <button key={id} className={cat === id ? "on" : ""} onClick={() => setCat(id)}>{label}</button>)}
+      <div className="tabs" role="group" aria-label="Kategori">
+        {[["all", "Tümü"], ["connected", `Bağlı (${connected})`], ...cats].map(([id, label]) => <button key={id} aria-pressed={cat === id} className={cat === id ? "on" : ""} onClick={() => setCat(id)}>{label}</button>)}
       </div>
       <Err e={err} />
       {!list && <div className="integ-grid">{[0, 1, 2, 3, 4, 5].map((k) => <div key={k} className="integ-card skeleton" style={{ height: 150 }} />)}</div>}
+      {list && shown.length === 0 && <div className="empty">{q.trim() ? `"${q.trim()}" ile eşleşen entegrasyon yok.` : cat === "connected" ? "Henüz bağlı entegrasyon yok. Bir karta tıklayıp bağlayın." : "Bu kategoride entegrasyon yok."}</div>}
       <div className="integ-grid">
         {shown.map((i) => (
           <button key={i.id} className={"integ-card" + (i.connected ? " is-on" : "")} onClick={() => setOpen(i.id)} style={{ ["--brand" as any]: i.color }}>

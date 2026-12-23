@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, post, q } from "../api";
 import { useStore } from "../store";
-import { Err, Intro, btn, card, danger, input, mono, page } from "./kit";
+import { Err, Intro, btn, card, danger, input, mono, page, tap } from "./kit";
 
 const empty = { name: "", host: "", port: 22, username: "", auth_type: "password", password: "", key_path: "", private_key: "", max_level: 1 };
 const dot = (s: string) => (s === "online" ? "var(--ok)" : s === "error" ? "var(--err)" : "var(--text-3)");
@@ -57,16 +57,16 @@ function ServerCard({ s, reload }: { s: any; reload: () => void }) {
       <div style={{ fontSize: 13 }}><b>Bu sunucuda izin verilen klasörler</b></div>
       {roots.map((r) => (
         <div key={r.path} style={{ ...mono, display: "flex", gap: 8 }}>{r.path} · L{r.level}
-          <a style={{ cursor: "pointer", color: "var(--err)" }} onClick={() => api(`/api/servers/${s.id}/roots${q({ path: r.path })}`, { method: "DELETE" }).then(loadRoots).catch(fail)}>izni kaldır</a></div>
+          <a style={{ cursor: "pointer", color: "var(--err)" }} {...tap(() => { if (confirm(`${r.path} için izin kaldırılsın mı?`)) api(`/api/servers/${s.id}/roots${q({ path: r.path })}`, { method: "DELETE" }).then(loadRoots).catch(fail); })}>izni kaldır</a></div>
       ))}
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
         <input style={{ ...input, ...mono, flex: 1 }} placeholder="/srv/projem (asla / ya da tüm ev klasörü değil)" value={rp} onChange={(e) => setRp(e.target.value)} />
-        <select style={input} value={rl} onChange={(e) => setRl(+e.target.value)}><option value={1}>okuma</option><option value={2}>yazma</option><option value={3}>çalıştırma</option></select>
+        <select aria-label="Yeni klasör izin seviyesi" style={input} value={rl} onChange={(e) => setRl(+e.target.value)}><option value={1}>okuma</option><option value={2}>yazma</option><option value={3}>çalıştırma</option></select>
         <button style={btn} onClick={() => post(`/api/servers/${s.id}/roots`, { path: rp, level: rl }).then(() => { setRp(""); loadRoots(); setErr(null); }).catch(fail)}>İzin ver</button>
       </div>
       {found && (
         <div style={mono}>{found.length === 0 && "İzin verilen klasörlerde git projesi bulunamadı."}
-          {found.map((f) => <div key={f.path}>{f.path} {f.registered ? "✔ kayıtlı" : <a style={{ cursor: "pointer", color: "var(--info)" }} onClick={() => post(`/api/servers/${s.id}/projects`, { path: f.path, name: f.name }).then(() => { setFound(found.map((x) => x.path === f.path ? { ...x, registered: true } : x)); reload(); }).catch(fail)}>kaydet</a>}</div>)}
+          {found.map((f) => <div key={f.path}>{f.path} {f.registered ? "✔ kayıtlı" : <a style={{ cursor: "pointer", color: "var(--info)" }} {...tap(() => { post(`/api/servers/${s.id}/projects`, { path: f.path, name: f.name }).then(() => { setFound(found.map((x) => x.path === f.path ? { ...x, registered: true } : x)); reload(); }).catch(fail); })}>kaydet</a>}</div>)}
         </div>
       )}
       <Err e={err} />
@@ -81,7 +81,9 @@ export default function Servers() {
   useEffect(() => { reload(); }, []);
   const set = (k: string, v: any) => setF((x: any) => ({ ...x, [k]: v }));
   const add = () => {
-    const body: any = { name: f.name, host: f.host, port: +f.port, username: f.username, auth_type: f.auth_type, max_level: +f.max_level };
+    const port = Number(String(f.port).trim());
+    if (!Number.isInteger(port) || port < 1 || port > 65535) return setErr("Port 1 ile 65535 arasında bir tam sayı olmalı.");
+    const body: any = { name: f.name, host: f.host, port, username: f.username, auth_type: f.auth_type, max_level: +f.max_level };
     if (f.auth_type === "password") body.password = f.password;
     if (f.auth_type === "key") { if (f.private_key) body.private_key = f.private_key; else body.key_path = f.key_path; }
     post("/api/servers", body).then(() => { setF(empty); setErr(null); reload(); }).catch((e) => setErr(e.message));
@@ -115,8 +117,8 @@ export default function Servers() {
           <button style={btn} onClick={() => api("/api/discovery/ssh-config").then(setCfg).catch((e) => setErr(e.message))}>~/.ssh/config sunucularını oku</button>
         </div>
         {ts && <div style={mono}>{!ts.available ? "tailscale CLI bulunamadı." : !ts.running ? `tailscale çalışmıyor. ${ts.error ?? ""}` : ts.peers.length === 0 ? "Cihaz yok." :
-          ts.peers.map((p: any) => <div key={p.name} style={{ cursor: "pointer", color: p.online ? "var(--ok)" : "var(--text-3)" }} onClick={() => { set("host", p.ips[0] ?? p.name); set("name", p.host_name ?? ""); }}>{p.online ? "● " : "○ "}{p.name} {p.ips[0]} {p.os}</div>)}</div>}
-        {cfg && <div style={mono}>{cfg.length === 0 ? "Sunucu bulunamadı." : cfg.map((h) => <div key={h.alias} style={{ cursor: "pointer", color: "var(--info)" }} onClick={() => setF({ ...f, name: h.alias, host: h.host, port: h.port, username: h.user ?? "", auth_type: h.identity_file ? "key" : "password", key_path: h.identity_file ?? "" })}>{h.alias} → {h.user ?? "?"}@{h.host}:{h.port}</div>)}</div>}
+          ts.peers.map((p: any) => <div key={p.name} style={{ cursor: "pointer", color: p.online ? "var(--ok)" : "var(--text-3)" }} {...tap(() => { set("host", p.ips[0] ?? p.name); set("name", p.host_name ?? ""); })}>{p.online ? "● " : "○ "}{p.name} {p.ips[0]} {p.os}</div>)}</div>}
+        {cfg && <div style={mono}>{cfg.length === 0 ? "Sunucu bulunamadı." : cfg.map((h) => <div key={h.alias} style={{ cursor: "pointer", color: "var(--info)" }} {...tap(() => setF({ ...f, name: h.alias, host: h.host, port: h.port, username: h.user === "root" ? "" : h.user ?? "", auth_type: h.identity_file ? "key" : "password", key_path: h.identity_file ?? "", private_key: "" }))}>{h.alias} → {h.user ?? "?"}@{h.host}:{h.port}</div>)}</div>}
       </div>
     </div>
   );

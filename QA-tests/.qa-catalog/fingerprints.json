@@ -1,0 +1,22 @@
+{
+ "apps/frontend/src/App.tsx": "5a19c999a52da651628ac997459879cba8f4368191d3149868387419757f7b42",
+ "apps/frontend/src/api.ts": "b103c085c02353f539e6febde8eb02c4a04f4a0aa4382c8edb5f55e62e26db98",
+ "apps/frontend/src/office/OfficeChat.tsx": "a1b10eae4293195ad019352935fa8f42b2e37bb90ef44ab06002cbfdcaae753d",
+ "apps/frontend/src/office/PixelOffice.tsx": "2fad5947346f7fc1f354546b3b5e5a3e86ac0e87f40cce85ecb2a7d594214c5f",
+ "apps/frontend/src/ui/AIProviders.tsx": "3c4371612d28b17bddd23c870b669ae1451726db1f471630e4010407e97d7963",
+ "apps/frontend/src/ui/AgentPanel.tsx": "f4335839785b8f88e32c37f07d9d6b100526506074d8ff666f2daf699fd1097a",
+ "apps/frontend/src/ui/Agents.tsx": "c2072e70d8e07a2d845a04d5126ddcce9393b00f53e6408e8912fe56d0c594dc",
+ "apps/frontend/src/ui/Approvals.tsx": "b5623c684529e48020f98e6af8b49766c967bd2614ca325b0a78f69da1810d5f",
+ "apps/frontend/src/ui/Comms.tsx": "ae1316fa75a0f4c7f909fe25571e47f51355c1e5d21f41d26c403cdf0263c72f",
+ "apps/frontend/src/ui/Content.tsx": "6431b8c67a4e1f8f915a884fc0e38c398e1c2e5f2971ca88bd4cbda07bd363b7",
+ "apps/frontend/src/ui/Dashboard.tsx": "fa851940581fcada1371a7f90ee45c202ca5fe7286ef3900f4d3ea2f50a522b2",
+ "apps/frontend/src/ui/Files.tsx": "5f1f4fda64785b91cf6ad48b6791f8c373c3e407daba834c3971922649676f6e",
+ "apps/frontend/src/ui/Integrations.tsx": "1d93c28d08c3828f5d7b7d7fd2578619cde8a70ce8dfe75d38e0ea8064e95663",
+ "apps/frontend/src/ui/Projects.tsx": "18e28838f890458e41cbae29432e60d2dd573a8eca2aaf68d0f0f3435bd5aaeb",
+ "apps/frontend/src/ui/Servers.tsx": "d351431c40d8dc88684fd5e40f867a58006e401c34feef0183fe333a4def818e",
+ "apps/frontend/src/ui/Settings.tsx": "1a52faae906d22e638a92fdd0e67fdde4d72f794dfa673398c747f356ee0ca3f",
+ "apps/frontend/src/ui/Tasks.tsx": "12ca8d1721b44cf76f451d3248546fcb3eb2985cd28950f0e9e49b6f59571a0c",
+ "apps/frontend/src/ui/Terminal.tsx": "9e08cb9d97646ac5d27752fcc9630a671c8d9281f97304fa07df104356e009c1",
+ "apps/frontend/src/ui/UsageDiag.tsx": "bfea17eba16c4817cb541403cc79d93072f2b76cd8c338e0ac36fe7a5b46f2e7",
+ "apps/frontend/src/ui/Vault.tsx": "8a9c8719be853c5006a4daf5cfc1ed64a7d655fb734e294f777effb73bed9038"
+}

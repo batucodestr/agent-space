@@ -139,8 +139,8 @@ export default function OfficeChat() {
         <span><Icon name="message" size={14} /> Ofis sohbeti — görevi doğal dille yazın</span>
         <div className="row" style={{ gap: 8 }}>
           <div className="seg small" role="group" aria-label="Yönlendirme">
-            <button className={mode === "orchestrator" ? "on" : ""} onClick={() => setMode("orchestrator")} title="Her görev önce CEO / Orkestratöre gider; o işi bölüp ekibe dağıtır">Orkestratör üzerinden</button>
-            <button className={mode === "direct" ? "on" : ""} onClick={() => setMode("direct")} title="Türü net görevler doğrudan uzman ajana gider; belirsiz olanlar yine orkestratöre">Doğrudan uzman</button>
+            <button aria-pressed={mode === "orchestrator"} className={mode === "orchestrator" ? "on" : ""} onClick={() => setMode("orchestrator")} title="Her görev önce CEO / Orkestratöre gider; o işi bölüp ekibe dağıtır">Orkestratör üzerinden</button>
+            <button aria-pressed={mode === "direct"} className={mode === "direct" ? "on" : ""} onClick={() => setMode("direct")} title="Türü net görevler doğrudan uzman ajana gider; belirsiz olanlar yine orkestratöre">Doğrudan uzman</button>
           </div>
           <button className="close-x" aria-label="Küçült" onClick={() => setOpen(false)}><Icon name="close" size={14} /></button>
         </div>

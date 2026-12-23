@@ -25,6 +25,11 @@ export default function AgentPanel() {
   const last = events[0]?.id; const waiting = useStore((s) => Object.values(s.pendingApprovals).filter((x) => x === id).length);
   const [tasks, setTasks] = useState<any[] | null>(null); const [projects, setProjects] = useState<any[]>([]);
   const [pid, setPid] = useState(""); const [prompt, setPrompt] = useState(""); const [msg, setMsg] = useState(""); const [err, setErr] = useState<string | null>(null); const [ok, setOk] = useState<string | null>(null);
+  // Escape closes the panel, unless the user is typing in one of its fields or a dialog is open
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape" && !document.querySelector("[role=dialog]") && !(e.target as HTMLElement)?.closest?.("input, textarea, select")) select(null); };
+    document.addEventListener("keydown", onKey); return () => document.removeEventListener("keydown", onKey);
+  }, [select]);
   useEffect(() => { setTasks(null); setErr(null); setOk(null); if (!id) return; api(`/api/projects`).then((p: any[]) => { const mine = p.filter((x) => x.agent_ids.includes(id)); setProjects(mine); setPid(mine[0]?.id ?? ""); }).catch(() => {}); }, [id]);
   useEffect(() => { if (!id) return; const t = setTimeout(() => api(`/api/tasks?agent_id=${id}`).then(setTasks).catch(() => setTasks([])), 250); return () => clearTimeout(t); }, [id, last]);
   if (!a) return null;

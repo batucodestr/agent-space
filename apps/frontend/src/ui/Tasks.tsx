@@ -3,7 +3,7 @@ import { agentName, agentNameById } from "./names";
 import { useEffect, useState } from "react";
 import { api, post } from "../api";
 import { useStore } from "../store";
-import { Err, Intro, NoOpt, btn, card, danger, input, mono, page } from "./kit";
+import { Err, Intro, NoOpt, btn, card, danger, input, mono, page, tap } from "./kit";
 
 const COLS: [string, string[]][] = [["Kuyrukta", ["queued"]], ["Çalışıyor", ["running"]], ["Tamamlandı", ["done"]], ["Başarısız / iptal", ["failed", "cancelled"]]];
 const color: Record<string, string> = { queued: "var(--text-2)", running: "var(--info)", done: "var(--ok)", failed: "var(--err)", cancelled: "var(--text-3)" };
@@ -41,7 +41,7 @@ export default function Tasks() {
             <b style={{ fontSize: 13 }}>{name} ({tasks.filter((t) => sts.includes(t.status)).length})</b>
             {tasks.filter((t) => sts.includes(t.status)).map((t) => (
               <div key={t.id} style={{ ...card, padding: 10, borderLeft: `3px solid ${color[t.status]}` }}>
-                <div style={{ cursor: "pointer" }} onClick={() => setOpen(open === t.id ? null : t.id)}>
+                <div style={{ cursor: "pointer" }} {...tap(() => setOpen(open === t.id ? null : t.id))} aria-expanded={open === t.id}>
                   <b style={{ fontSize: 13 }}>{t.title ?? t.prompt.slice(0, 50)}</b>
                   <div style={{ fontSize: 11, color: "var(--text-2)" }}>{agentNameById(agents, t.agent_id)} · oluşturan: {t.created_by === "user" ? "siz" : t.created_by.replace("agent:", "")} · {t.steps.length} araç çağrısı{t.parent_id && byId[t.parent_id] ? ` · ↳ ${byId[t.parent_id].title}` : ""}</div>
                 </div>

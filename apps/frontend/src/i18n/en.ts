@@ -29,6 +29,7 @@ export const en: Record<Key, string> = {
   "gate.help": "Paste the access token the backend created on first start. It is stored in ~/.agent-space/token.",
   "gate.placeholder": "Access token", "gate.unlock": "Unlock",
   "gate.note": "The token is kept only in this browser tab (sessionStorage).",
+  "gate.rejected": "That token was not accepted. Paste the current token from ~/.agent-space/token.",
   "common.loading": "Loading…",
   "settings.language": "Interface language",
   "vault.title": "Key vault",

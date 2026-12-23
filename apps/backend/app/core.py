@@ -100,7 +100,7 @@ class Permissions:
     def add_root(self, path: str, level: int) -> dict:
         p = Path(path).expanduser()
         if not p.is_absolute():
-            raise ValueError("absolute path required")
+            raise ValueError("tam (mutlak) bir yol gerekli")
         real = Path(os.path.realpath(p))
         if not real.is_dir():
             raise ValueError("not an existing directory")
@@ -142,17 +142,17 @@ class Permissions:
     def resolve(self, path: str, needed: int, actor: str = "user") -> Path:
         p = Path(path).expanduser()
         if not p.is_absolute():
-            raise ValueError("absolute path required")
+            raise ValueError("tam (mutlak) bir yol gerekli")
         real = Path(os.path.realpath(p))  # follows symlinks: escapes are caught here
         root = self._root_for(real)
         if root is None:
-            raise AccessDenied("path is outside the authorized directories")
+            raise AccessDenied("bu yol izin verilen klasörlerin dışında")
         rpath, lvl = root
         why = sensitive(real.relative_to(rpath))
         if why:
             raise AccessDenied(why)
         if lvl < needed:
-            raise AccessDenied(f"this directory grants level {lvl}; the operation needs level {needed}")
+            raise AccessDenied(f"bu klasörün izin seviyesi {lvl}; bu işlem için {needed}. seviye gerekli (Ayarlar › İzin verilen klasörler)")
         if actor.startswith("agent:"):
             agent = self.svc.registry.get(actor[6:])
             if agent is None or agent.permission_level < needed:
