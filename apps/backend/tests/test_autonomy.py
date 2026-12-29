@@ -124,7 +124,7 @@ def test_integration_writes_follow_the_publish_guard(env, monkeypatch):
 
 
 def test_agent_learns_how_an_approved_command_ended(env, llm):
-    s = llm(script=[oa_tool("run_command", {"command": "rm -v a.txt; echo cleaned"}), oa_text("waiting"), oa_text("saw it")])
+    s = llm(script=[oa_tool("run_command", {"command": "rm -v a.txt && echo cleaned"}), oa_text("waiting"), oa_text("saw it")])
     pid = setup_project(env)
     configure(env, s)
     wait_task(env, queue(env, pid))
