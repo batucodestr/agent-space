@@ -165,17 +165,6 @@ def test_anthropic_protocol(env, llm):
     assert tr2["is_error"] is True
 
 
-def test_provider_failure_marks_task_failed_and_agent_blocked(env, llm):
-    s = llm()
-    pid = setup_project(env)
-    configure(env, s)
-    s.status = 500
-    t = wait_task(env, env.c.post("/api/agents/developer/tasks", json={"prompt": "x", "project_id": pid}).json()["id"])
-    assert t["status"] == "failed" and "HTTP 500" in t["error"]
-    a = agent(env, "developer")
-    assert a["status"] == "blocked" and "HTTP 500" in a["current_task"]
-
-
 def test_cancel_running_task(env, llm):
     s = llm(script=[oa_text("late")], delay=3)
     pid = setup_project(env)

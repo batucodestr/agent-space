@@ -25,6 +25,13 @@ def _no_real_claude_signin(monkeypatch):
     claude_signin.forget()
 
 
+@pytest.fixture(autouse=True)
+def _fast_retries(monkeypatch):
+    """Same number of attempts as in production, without the waiting."""
+    from app import runtimes
+    monkeypatch.setattr(runtimes, "RETRY_DELAYS", tuple(0.01 for _ in runtimes.RETRY_DELAYS))
+
+
 @pytest.fixture()
 def env(tmp_path):
     home, root = tmp_path / "home", tmp_path / "work"

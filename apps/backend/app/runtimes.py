@@ -7,7 +7,8 @@ Adapters (all real network/process calls, nothing simulated):
                  uses ITS OWN file/shell tools, so Agent Space's per-edit review does not apply; we only confine its working directory
                  to an authorized execute-level project, pass a minimal environment and record the run.
 LangGraph/CrewAI-style frameworks are python libraries, not services: run them behind the `cli` adapter (a script that calls them).
-Status (working/idle/blocked) is set here, from what actually happens, and nowhere else.
+Status (working/idle/blocked) is set here, from what actually happens, and nowhere else. "blocked" means a person has to do something
+(key, credit, model); a busy or unreachable provider is waited out (see failures.py).
 """
 from __future__ import annotations
 
@@ -25,24 +26,26 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .oshelp import kill_tree
+from . import claude_signin
 from .core import EXECUTE, AccessDenied, Conflict
 from .aiproviders import CATALOG, scrub
 from .db import AgentRuntimeRow, TaskRow, TaskUsageRow
 from .events import Event
 from .execution import clean_env
+from .failures import PERMANENT, ProviderFailure, RuntimeError_, from_exception, from_response
 from .toolbox import ToolBox
 
 MAX_STEPS = 25
 MAX_DELEGATION_DEPTH, MAX_SUBTASKS, MAX_QUEUE = 3, 5, 20
+RETRY_DELAYS = (2.0, 8.0)  # seconds between the attempts of one provider call: 3 attempts in all
+REQUEUE_DELAYS = (30.0, 120.0)  # a longer outage: the untouched task goes back to the queue and is tried again after these pauses
+RECOVERY_TICK, RECOVERY_DELAYS = 15.0, (30.0, 60.0, 300.0, 900.0)  # how often blocked / offline agents are looked at again, and their back-off
+MAX_FAILURES = 3  # tasks failing in a row (for reasons other than the provider) before the agent stops taking new ones
 PROVIDERS = ("anthropic", "openai_compat", "cli")
 CLI_PRESETS = {
     # uses the Claude Code CLI with whatever login the user set up in it themselves (`claude` -> /login); no key passes through Agent Space
     "claude_code": dict(argv=["claude", "-p"], prompt_mode="arg", env_passthrough=[]),
 }
-
-
-class RuntimeError_(Exception):
-    pass
 
 
 def check_base_url(url: str) -> str:
@@ -87,6 +90,83 @@ class Adapter:
     def __init__(self, cfg: dict, secret: dict) -> None:
         self.cfg, self.secret = cfg, secret
         self.usage: dict = {"input": 0, "output": 0, "cost": None}  # what the provider reports, summed over the run
+        self.on_retry = None  # callback(None once it is through, or dict(attempt, of, wait, reason)): the runner shows it to the user
+        self._refreshed = False
+        self._repaired: set[str] = set()
+
+    def _h(self) -> dict: ...
+
+    async def _refresh_signin(self) -> bool:
+        """Claude account sign-in: the token may have expired during a long run. Ask the CLI for a new one, once."""
+        if self.cfg.get("auth") != "bearer" or self._refreshed:
+            return False
+        self._refreshed = True
+        tok = await asyncio.to_thread(claude_signin.access_token, True)
+        if not tok or tok == self.secret.get("api_key"):
+            return False
+        self.secret = {**self.secret, "api_key": tok}
+        return True
+
+    def _repair(self, body: dict | None, text: str) -> bool:
+        """Some models refuse an optional parameter others need. Drop or rename it instead of failing the agent's every task."""
+        if not body:
+            return False
+        if "max_tokens" in body and "max_completion_tokens" in text:
+            body["max_completion_tokens"] = body.pop("max_tokens")
+            self._repaired.add("max_tokens")
+            return True
+        if "temperature" in body and "temperature" in text:
+            del body["temperature"]
+            self._repaired.add("temperature")
+            return True
+        return False
+
+    async def _call(self, c: httpx.AsyncClient, method: str, path: str, body: dict | None = None) -> dict:
+        """One provider call. Passing problems (429, 5xx, network) are retried here with growing pauses; the rest raises ProviderFailure."""
+        attempt, retried = 0, False
+        while True:
+            try:
+                r = await c.request(method, self.cfg["base_url"] + path, headers=self._h(), json=body)
+                if r.status_code == 400 and self._repair(body, r.text):
+                    continue
+                if r.status_code in (401, 403) and await self._refresh_signin():
+                    continue
+                if r.status_code < 400:
+                    j = r.json()
+                    if not (isinstance(j, dict) and j.get("error") and len(j) <= 3 and "choices" not in j):
+                        if retried and self.on_retry:
+                            self.on_retry(None)
+                        return j
+                    code = j["error"].get("code") if isinstance(j["error"], dict) else None  # OpenRouter reports some failures inside a 200
+                    r = httpx.Response(code if isinstance(code, int) and 400 <= code < 600 else 502, text=r.text)
+                fail = from_response(r)
+            except httpx.HTTPError as e:
+                fail = from_exception(e)
+            except ValueError:
+                fail = ProviderFailure("transient", "the provider sent an answer that is not JSON")
+            if fail.kind != "transient" or attempt >= len(RETRY_DELAYS):
+                raise fail
+            wait = max(RETRY_DELAYS[attempt], min(fail.retry_after or 0, 30.0))
+            attempt, retried = attempt + 1, True
+            if self.on_retry:
+                self.on_retry(dict(attempt=attempt + 1, of=len(RETRY_DELAYS) + 1, wait=round(wait, 1), reason=scrub(str(fail), self.secret.get("api_key"))[:200]))
+            await asyncio.sleep(wait)
+
+    def _optional(self, body: dict) -> dict:
+        """The user's optional settings, minus what this model already refused during this run."""
+        if self.cfg.get("temperature") is not None and "temperature" not in self._repaired:
+            body["temperature"] = self.cfg["temperature"]
+        if self.cfg.get("max_tokens"):
+            body["max_completion_tokens" if "max_tokens" in self._repaired else "max_tokens"] = self.cfg["max_tokens"]
+        return body
+
+    async def _check(self, path: str) -> None:
+        """Free of charge: lists the models, which needs a valid key."""
+        async with httpx.AsyncClient(timeout=15) as c:
+            try:
+                await self._call(c, "GET", path)
+            except ProviderFailure as e:
+                raise ProviderFailure("auth", f"the provider rejected the API key ({e})") if e.kind == "auth" else e
 
     async def check(self) -> None: ...
     async def run(self, system: str, prompt: str, tb: ToolBox, progress) -> str: ...
@@ -106,29 +186,17 @@ class OpenAICompat(Adapter):
         return {"Authorization": f"Bearer {k}"} if k else {}
 
     async def check(self) -> None:
-        async with httpx.AsyncClient(timeout=15) as c:
-            r = await c.get(self.cfg["base_url"] + "/models", headers=self._h())
-        if r.status_code in (401, 403):
-            raise RuntimeError_("the provider rejected the API key")
-        if r.status_code >= 400:
-            raise RuntimeError_(f"provider answered HTTP {r.status_code}")
+        await self._check("/models")
 
     async def run(self, system, prompt, tb, progress) -> str:
         tools = [{"type": "function", "function": s} for s in tb.specs()]
         msgs = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
         async with httpx.AsyncClient(timeout=180) as c:
             for step in range(MAX_STEPS):
-                body = {"model": self.cfg["model"], "messages": msgs, **({"tools": tools} if tools else {})}
-                if self.cfg.get("temperature") is not None:
-                    body["temperature"] = self.cfg["temperature"]
-                if self.cfg.get("max_tokens"):
-                    body["max_tokens"] = self.cfg["max_tokens"]
+                body = self._optional({"model": self.cfg["model"], "messages": msgs, **({"tools": tools} if tools else {})})
                 if self.cfg.get("provider_ref") == "openrouter":
                     body["usage"] = {"include": True}  # OpenRouter then reports the real cost of the call
-                r = await c.post(self.cfg["base_url"] + "/chat/completions", headers=self._h(), json=body)
-                if r.status_code >= 400:
-                    raise RuntimeError_(f"provider HTTP {r.status_code}: {r.text[:300]}")
-                j = r.json()
+                j = await self._call(c, "POST", "/chat/completions", body)
                 self._count(j.get("usage"))
                 m = j["choices"][0]["message"]
                 msgs.append({k: v for k, v in m.items() if v is not None})
@@ -153,26 +221,16 @@ class Anthropic(Adapter):
 
     async def check(self) -> None:
         if not self.secret.get("api_key"):
-            raise RuntimeError_("no API key configured")
-        async with httpx.AsyncClient(timeout=15) as c:
-            r = await c.get(self.cfg["base_url"] + "/v1/models", headers=self._h())
-        if r.status_code in (401, 403):
-            raise RuntimeError_("the provider rejected the API key")
-        if r.status_code >= 400:
-            raise RuntimeError_(f"provider answered HTTP {r.status_code}")
+            raise ProviderFailure("auth", "no API key configured")
+        await self._check("/v1/models")
 
     async def run(self, system, prompt, tb, progress) -> str:
         tools = [{"name": s["name"], "description": s["description"], "input_schema": s["parameters"]} for s in tb.specs()]
         msgs: list[dict] = [{"role": "user", "content": prompt}]
         async with httpx.AsyncClient(timeout=180) as c:
             for step in range(MAX_STEPS):
-                body = {"model": self.cfg["model"], "max_tokens": int(self.cfg.get("max_tokens") or 4096), "system": system, "messages": msgs, **({"tools": tools} if tools else {})}
-                if self.cfg.get("temperature") is not None:
-                    body["temperature"] = self.cfg["temperature"]
-                r = await c.post(self.cfg["base_url"] + "/v1/messages", headers=self._h(), json=body)
-                if r.status_code >= 400:
-                    raise RuntimeError_(f"provider HTTP {r.status_code}: {r.text[:300]}")
-                j = r.json()
+                body = self._optional({"model": self.cfg["model"], "max_tokens": 4096, "system": system, "messages": msgs, **({"tools": tools} if tools else {})})
+                j = await self._call(c, "POST", "/v1/messages", body)
                 u = j.get("usage") or {}
                 self.usage["input"] += int(u.get("input_tokens") or 0)
                 self.usage["output"] += int(u.get("output_tokens") or 0)
@@ -191,7 +249,7 @@ class Anthropic(Adapter):
 class Cli(Adapter):
     async def check(self) -> None:
         if shutil.which(self.cfg["argv"][0]) is None:
-            raise RuntimeError_(f"'{self.cfg['argv'][0]}' is not installed or not on PATH")
+            raise ProviderFailure("setup", f"'{self.cfg['argv'][0]}' is not installed or not on PATH")
 
     async def run(self, system, prompt, tb, progress) -> str:
         if tb.sid:
@@ -241,6 +299,11 @@ class Runner:
     def __init__(self, svc) -> None:
         self.svc = svc
         self.jobs: dict[str, asyncio.Task] = {}
+        # agents that should be working but are not: agent id -> dict(tries, next): when to look at them again by ourselves
+        self.block: dict[str, dict] = {}
+        self._pause: dict[str, float] = {}  # agent id -> no new task before this time (its provider is having an outage)
+        self._rounds: dict[str, int] = {}  # task id -> how often it went back to the queue because of an outage
+        self._streak: dict[str, int] = {}  # agent id -> tasks failed in a row
         with Session(svc.engine) as s:  # a task "running" in a previous process is not running now
             for t in s.scalars(select(TaskRow).where(TaskRow.status == "running")):
                 t.status, t.error, t.finished = "failed", "interrupted by a backend restart", time.time()
@@ -248,6 +311,8 @@ class Runner:
                 a = svc.registry.get(r.agent_id)
                 if a:
                     a.provider, a.model = r.config.get("provider_ref") or r.provider, r.config.get("model")
+                    if r.verified or r.last_error:  # it was in use before the restart: bring it back (see recover); saved but never checked: the user decides
+                        self.block[a.id] = dict(tries=0, next=0.0)
             s.commit()
 
     # ------------------------------------------------------------ configuration
@@ -300,6 +365,7 @@ class Runner:
                 r.provider, r.config, r.secret_id, r.verified, r.last_error = provider, cfg, secret_id, 0, None
             s.commit()
         agent.provider, agent.model = provider, cfg.get("model")
+        self._forget(agent_id)
         if agent.status != "offline":
             self.svc.registry.set_status(agent_id, "offline", None, "runtime")  # must be re-verified before it counts as available
         self.svc.audit.record("user", "agent.runtime.configure", agent_id, detail={"provider": provider, "model": cfg.get("model")})
@@ -315,34 +381,100 @@ class Runner:
         if ref:  # key comes from the user's own AI-provider settings at run time, so deleting/rotating it takes effect at once
             key = self.svc.aiproviders.key(ref)
             if not key:
-                raise RuntimeError_(f"{CATALOG[ref]['label']} için API anahtarı yok: Ayarlar > AI Sağlayıcıları bölümünden kendi anahtarınızı ekleyin")
+                raise ProviderFailure("auth", f"{CATALOG[ref]['label']} için API anahtarı yok: Ayarlar > AI Sağlayıcıları bölümünden kendi anahtarınızı ekleyin")
             return ADAPTERS[prov](cfg, {"api_key": key})
         return ADAPTERS[prov](cfg, self.svc.secrets.get(sec))
 
-    async def verify(self, agent_id: str) -> dict:
-        err = None
+    # ------------------------------------------------------------ checking, blocking and recovering
+    def _forget(self, agent_id: str) -> None:
+        for d in (self.block, self._pause, self._streak):
+            d.pop(agent_id, None)
+
+    def _block(self, agent_id: str, kind: str, reason: str, status: str = "blocked") -> None:
+        """The agent cannot work until something changes. Say why, and schedule our own next look (longer pauses each time)."""
+        tries = self.block.get(agent_id, {}).get("tries", 0)
+        self.block[agent_id] = dict(tries=tries + 1, next=time.time() + RECOVERY_DELAYS[min(tries, len(RECOVERY_DELAYS) - 1)])
+        self.svc.registry.set_status(agent_id, status, None, "runtime", kind, reason[:400])
+
+    async def verify(self, agent_id: str, actor: str = "user") -> dict:
+        """Check the agent's runtime with a free call and set its status from the answer. A passing problem never takes a working agent down."""
+        a = self.svc.registry.get(agent_id)
+        if a is None:
+            raise FileNotFoundError(agent_id)
+        fail = None
         try:
-            ad = self._adapter(agent_id)
-            await ad.check()
-        except RuntimeError_ as e:
-            err = str(e)
-        except ValueError as e:
-            err = str(e)
-        except (httpx.HTTPError, OSError) as e:
-            err = f"cannot reach the provider: {type(e).__name__}: {e}"
+            await self._adapter(agent_id).check()
+        except ProviderFailure as e:
+            fail = e
+        except (RuntimeError_, ValueError) as e:
+            fail = ProviderFailure("setup", str(e))
+        except OSError as e:
+            fail = from_exception(e)
+        err = str(fail) if fail else None
         with Session(self.svc.engine) as s:
             r = self._row(s, agent_id)
+            was = bool(r and r.verified)
             if r is not None:
-                r.verified, r.last_error = int(err is None), err
+                r.verified, r.last_error = int(fail is None or (was and fail.kind == "transient")), err
                 s.commit()
-        a = self.svc.registry.get(agent_id)
-        if err is None and a.status in ("offline", "blocked") and agent_id not in self.jobs:
-            self.svc.registry.set_status(agent_id, "idle", None, "runtime")
+        if agent_id in self.jobs:
+            pass  # it is working right now: the task itself will tell
+        elif fail is None or (fail.kind == "transient" and a.status in ("idle", "blocked")):
+            if fail is None:
+                self._forget(agent_id)
+            else:
+                self.block.pop(agent_id, None)
+                self._pause[agent_id] = time.time() + REQUEUE_DELAYS[0]
+            if a.status != "idle":
+                self.svc.registry.set_status(agent_id, "idle", None, "runtime")
             self.kick(agent_id)
-        elif err is not None and a.status != "offline":
-            self.svc.registry.set_status(agent_id, "offline", None, "runtime")
-        self.svc.audit.record("user", "agent.runtime.verify", agent_id, "ok" if err is None else "failed", {"error": err})
+        else:
+            self._block(agent_id, fail.kind, err, "blocked" if was or a.status == "blocked" else "offline")
+        if actor == "user" or fail is None:  # our own repeated looks at a broken agent would flood the log
+            self.svc.audit.record(actor, "agent.runtime.verify", agent_id, "ok" if fail is None else "failed", {"error": err})
         return self.view(agent_id)
+
+    async def unblock(self, agent_id: str) -> dict:
+        """One click: check the saved runtime again and carry on with the queue. Nothing has to be configured anew."""
+        a = self.svc.registry.get(agent_id)
+        if a is None:
+            raise FileNotFoundError(agent_id)
+        if self.view(agent_id)["provider"] is None:
+            raise Conflict("bu ajan için henüz bir model seçilmemiş: Ajanlar ekranından sağlayıcı ve model seçin")
+        self._forget(agent_id)
+        return dict(self.view(agent_id) if agent_id in self.jobs else await self.verify(agent_id), agent=a.model_dump())
+
+    async def recover(self, only: set[str] | None = None) -> int:
+        """Look again at agents that are down although they were set up (only: these ones, right now). Returns how many came back."""
+        now = time.time()
+        due = [x for x, b in list(self.block.items()) if x not in self.jobs and (x in only if only is not None else b["next"] <= now)]
+        gate = asyncio.Semaphore(4)
+
+        async def one(agent_id: str) -> bool:
+            a = self.svc.registry.get(agent_id)
+            if a is None or a.status not in ("offline", "blocked"):
+                self.block.pop(agent_id, None)
+                return False
+            async with gate:
+                await self.verify(agent_id, "system")
+            return a.status not in ("offline", "blocked")
+
+        back = await asyncio.gather(*(one(x) for x in due), return_exceptions=True)
+        return sum(1 for x in back if x is True)
+
+    async def recover_provider(self, provider_id: str) -> int:
+        """The user just fixed or tested this provider's key: do not make its agents wait for the next look."""
+        with Session(self.svc.engine) as s:
+            ids = {r.agent_id for r in s.scalars(select(AgentRuntimeRow)) if (r.config or {}).get("provider_ref") == provider_id}
+        return await self.recover(ids)
+
+    async def recovery_loop(self) -> None:
+        while True:
+            try:
+                await self.recover()
+            except Exception as e:  # a bug here must not end recovery for the rest of the session
+                self.svc.audit.record("system", "agent.recover", "loop", "failed", {"error": f"{type(e).__name__}: {e}"[:300]})
+            await asyncio.sleep(RECOVERY_TICK)
 
     # ------------------------------------------------------------ tasks
     @staticmethod
@@ -416,25 +548,41 @@ class Runner:
         """Put a task on the agent's queue; it starts as soon as the agent is free and verified."""
         self._validate(agent_id, prompt, project_id)
         tid = self._create(agent_id, prompt, project_id, title, parent_id, created_by, "queued")
-        self.svc.audit.record(created_by if created_by == "user" else created_by, "task.queue", tid, detail={"agent": agent_id, "project": project_id})
-        self.kick(agent_id)
+        self.svc.audit.record(created_by, "task.queue", tid, detail={"agent": agent_id, "project": project_id})
+        self.kick(agent_id, again=created_by == "user")
         return self.get(tid)
 
-    def kick(self, agent_id: str) -> None:
+    def retry(self, tid: str) -> dict:
+        """Run a failed or cancelled task again as a new one (the old one stays as it is, with its steps and error)."""
+        t = self.get(tid)
+        if t is None:
+            raise FileNotFoundError(tid)
+        if t["status"] not in ("failed", "cancelled"):
+            raise Conflict("yalnızca başarısız ya da iptal edilmiş bir görev yeniden denenebilir")
+        return self.queue(t["agent_id"], t["prompt"], t["project_id"], t["title"], t["parent_id"])
+
+    def kick(self, agent_id: str, again: bool = False) -> None:
+        """Start the agent's next queued task if it can work. again: also give a blocked agent another try (the user just handed it something)."""
         agent = self.svc.registry.get(agent_id)
-        if agent is None or agent.status in ("offline", "blocked") or agent_id in self.jobs:
-            return  # blocked = its last task failed: wait for a human (manual start, or a successful runtime check)
+        if agent is None or agent_id in self.jobs or agent.status == "offline" or (agent.status == "blocked" and not again):
+            return
         try:
-            asyncio.get_running_loop()
+            loop = asyncio.get_running_loop()
         except RuntimeError:
             return  # not inside the server's event loop: the task stays queued and is picked up by the next kick
-        with Session(self.svc.engine) as s:
-            nxt = s.scalars(select(TaskRow).where(TaskRow.agent_id == agent_id, TaskRow.status == "queued").order_by(TaskRow.created).limit(1)).first()
-            tid = nxt.id if nxt else None
-        if tid:
-            self._launch(tid)
+        wait = self._pause.get(agent_id, 0) - time.time()
+        if wait > 0 and not again:
+            loop.call_later(wait + 0.01, self.kick, agent_id)
+            return
+        while agent_id not in self.jobs:
+            with Session(self.svc.engine) as s:
+                nxt = s.scalars(select(TaskRow).where(TaskRow.agent_id == agent_id, TaskRow.status == "queued").order_by(TaskRow.created).limit(1)).first()
+                tid = nxt.id if nxt else None
+            if tid is None or not self._launch(tid):
+                return
 
-    def _launch(self, tid: str) -> None:
+    def _launch(self, tid: str) -> bool:
+        """Start this queued task. True: carry on (it runs, or it can never run and was closed); False: the agent itself cannot work now."""
         with Session(self.svc.engine) as s:
             r = s.get(TaskRow, tid)
             agent_id, project_id, prompt = r.agent_id, r.project_id, r.prompt
@@ -443,15 +591,19 @@ class Runner:
             if project is None or agent_id not in project["agent_ids"]:
                 raise RuntimeError_("project no longer exists or the agent is no longer assigned to it")
             adapter = self._adapter(agent_id)
+        except ProviderFailure as e:  # e.g. the key is gone: the task waits in the queue, nothing is lost
+            self._block(agent_id, e.kind, str(e))
+            return False
         except (RuntimeError_, ValueError) as e:
             with Session(self.svc.engine) as s:
                 r = s.get(TaskRow, tid)
                 r.status, r.error, r.finished = "failed", str(e), time.time()
                 s.commit()
             self.svc.bus.publish(Event(type="task.completed", agent_id=agent_id, source="runtime", payload=dict(task_id=tid, status="failed", error=str(e))))
-            return
+            return True
         with Session(self.svc.engine) as s:
-            s.get(TaskRow, tid).status = "running"
+            r = s.get(TaskRow, tid)
+            r.status, r.error = "running", None
             s.commit()
         inbox = self.svc.comms.inbox(agent_id)
         if inbox:
@@ -459,7 +611,16 @@ class Runner:
         label = prompt.strip().splitlines()[0][:80]
         self.svc.registry.set_status(agent_id, "working", label, "runtime")
         self.svc.audit.record(f"agent:{agent_id}", "task.start", tid, detail={"project": project_id})
+        adapter.on_retry = lambda r: self._note_retry(tid, agent_id, label, r)
         self.jobs[agent_id] = asyncio.create_task(self._run(tid, agent, project, prompt, adapter))
+        return True
+
+    def _note_retry(self, tid: str, agent_id: str, label: str, r: dict | None) -> None:
+        """Waiting for a busy provider must look like waiting, not like being stuck."""
+        text = f"{label} · sağlayıcı yanıt vermedi, yeniden deneniyor ({r['attempt']}/{r['of']})" if r else label
+        self.svc.registry.set_status(agent_id, "working", text, "runtime")
+        if r:
+            self.svc.bus.publish(Event(type="task.progress", agent_id=agent_id, source="runtime", payload=dict(task_id=tid, steps=len(self.get(tid)["steps"]), retry=r)))
 
     def delegate(self, from_id: str, to_id: str, prompt: str, project_id: str, title: str | None, parent_task: str | None) -> dict:
         if to_id == from_id:
@@ -501,7 +662,7 @@ class Runner:
         return out, ok
 
     async def _run(self, tid: str, agent, project: dict, prompt: str, adapter: Adapter) -> None:
-        status, result, error = "done", None, None
+        status, result, error, kind = "done", None, None, None
         keys = (adapter.secret.get("api_key"),)
         try:
             tb = ToolBox(self.svc, agent, project)
@@ -513,24 +674,54 @@ class Runner:
             result = await adapter.run(_system_prompt(agent, project, self.svc.registry), prompt, tb, progress)
         except asyncio.CancelledError:
             status, error = "cancelled", "cancelled by user"
+        except ProviderFailure as e:
+            status, error, kind = "failed", str(e), e.kind
         except RuntimeError_ as e:
             status, error = "failed", str(e)
         except (httpx.HTTPError, OSError, AccessDenied, ValueError) as e:
             status, error = "failed", f"{type(e).__name__}: {e}"
         except Exception as e:  # never leave the agent stuck on "working"
             status, error = "failed", f"unexpected {type(e).__name__}: {e}"
-        error = scrub(error, *keys) if error else error
+        error = scrub(error, *keys, adapter.secret.get("api_key")) if error else error
         self._save_usage(tid, agent.id, adapter)
         with Session(self.svc.engine) as s:
             r = s.get(TaskRow, tid)
-            r.status, r.result, r.error, r.finished = status, result, error, time.time()
+            if kind == "transient" and not r.steps and self._rounds.get(tid, 0) < len(REQUEUE_DELAYS):
+                status = "queued"  # nothing has happened yet, so starting over is safe
+            elif kind in PERMANENT and not r.steps:
+                status = "queued"  # not the task's fault: it runs once the agent is usable again
+            r.status, r.result, r.error, r.finished = status, result, error, None if status == "queued" else time.time()
             s.commit()
         self.jobs.pop(agent.id, None)
-        self.svc.registry.set_status(agent.id, "blocked" if status == "failed" else "idle", error if status == "failed" else None, "runtime")
-        self.svc.bus.publish(Event(type="task.completed", agent_id=agent.id, source="runtime", payload=dict(task_id=tid, status=status, error=error)))
-        self.svc.audit.record(f"agent:{agent.id}", "task.finish", tid, status, {"error": error})
-        if status != "failed":  # a failing runtime must not chew through the whole queue
-            self.kick(agent.id)
+        if status == "queued":
+            self.svc.bus.publish(Event(type="task.progress", agent_id=agent.id, source="runtime", payload=dict(task_id=tid, steps=0, status="queued", error=error)))
+        else:
+            self.svc.bus.publish(Event(type="task.completed", agent_id=agent.id, source="runtime", payload=dict(task_id=tid, status=status, error=error)))
+        self.svc.audit.record(f"agent:{agent.id}", "task.finish", tid, "requeued" if status == "queued" else status, {"error": error})
+        self._settle(tid, agent.id, status, kind, error)
+
+    def _settle(self, tid: str, agent_id: str, status: str, kind: str | None, error: str | None) -> None:
+        """The agent's state after a task: only a problem that waiting cannot fix blocks it."""
+        if kind in PERMANENT:
+            return self._block(agent_id, kind, error)
+        if kind == "transient":
+            n = self._rounds.get(tid, 0)
+            self._pause[agent_id] = time.time() + REQUEUE_DELAYS[min(n, len(REQUEUE_DELAYS) - 1)]
+            if status == "queued":
+                self._rounds[tid] = n + 1
+        elif status == "failed" and kind is None:
+            self._streak[agent_id] = self._streak.get(agent_id, 0) + 1
+            if self._streak[agent_id] >= MAX_FAILURES:
+                self._streak.pop(agent_id)
+                self._block(agent_id, "repeated", error)
+                self.block.pop(agent_id)  # only a person can judge this one: no automatic retry
+                return
+        elif status == "done":
+            self._forget(agent_id)
+        if status != "queued":
+            self._rounds.pop(tid, None)
+        self.svc.registry.set_status(agent_id, "idle", None, "runtime")
+        self.kick(agent_id)
 
     def _save_usage(self, tid: str, agent_id: str, adapter: Adapter) -> None:
         with Session(self.svc.engine) as s:
@@ -592,6 +783,7 @@ class Runner:
             agent.system_instructions = system_instructions
             self.svc.persist_agent(agent, custom=agent_id not in {x[1] for x in SEED})
         agent.provider, agent.model = provider_id, cfg["model"]
+        self._forget(agent_id)
         if agent.status != "offline":
             self.svc.registry.set_status(agent_id, "offline", None, "runtime")
         self.svc.audit.record("user", "agent.ai.configure", agent_id, detail={"provider": provider_id, "model": cfg["model"]})
@@ -610,6 +802,7 @@ class Runner:
             a = self.svc.registry.get(aid)
             if a:
                 a.provider, a.model = "unconfigured", None
+                self._forget(aid)
                 if a.status != "offline":
                     self.svc.registry.set_status(aid, "offline", None, "runtime")
         return len(ids)

@@ -40,6 +40,8 @@ class AgentConfig(BaseModel):
     permission_level: PermissionLevel = 1
     status: Status = "offline"  # offline until a real runtime is attached
     current_task: str | None = None
+    block_kind: str | None = None  # why it cannot work (failures.py, or "repeated"); None while it can
+    block_reason: str | None = None
     project_ids: list[str] = Field(default_factory=list)
 
     @computed_field  # sent with every agent, so the UI needs no name table of its own
@@ -90,11 +92,12 @@ class AgentRegistry:
     def list(self) -> list[AgentConfig]:
         return list(self._agents.values())
 
-    def set_status(self, agent_id: str, status: Status, task: str | None = None, source: str = "runtime") -> AgentConfig:
+    def set_status(self, agent_id: str, status: Status, task: str | None = None, source: str = "runtime",
+                   block_kind: str | None = None, block_reason: str | None = None) -> AgentConfig:
         """Only runtimes/orchestrator call this. There is intentionally no public HTTP
         endpoint to set a status, so the office can never show faked activity."""
         a = self._agents[agent_id]
-        a.status, a.current_task = status, task
+        a.status, a.current_task, a.block_kind, a.block_reason = status, task, block_kind, block_reason
         self.bus.publish(Event(type="agent.status", agent_id=agent_id, source=source,
-                               payload={"status": status, "task": task}))
+                               payload={"status": status, "task": task, "block_kind": block_kind, "block_reason": block_reason}))
         return a

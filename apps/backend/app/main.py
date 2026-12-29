@@ -203,9 +203,10 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
             print(f"\n  Agent Space access token (paste into the UI): {svc.token}\n  stored in {svc.home / 'token'}\n", flush=True)
         else:
             print(f"\n  Agent Space is running. Access token: {svc.home / 'token'} (not printed because output is redirected)\n", flush=True)
-        t = asyncio.create_task(metrics_loop())
+        loops = [asyncio.create_task(metrics_loop()), asyncio.create_task(svc.runner.recovery_loop())]
         yield
-        t.cancel()
+        for t in loops:
+            t.cancel()
 
     app = FastAPI(title="Agent Space", version=VERSION, lifespan=lifespan)
     app.state.svc = svc
@@ -302,7 +303,7 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
     def create_agent(cfg: AgentConfig) -> AgentConfig:
         if cfg.permission_level > 2:
             raise HTTPException(403, "levels 3-4 require an explicit grant")
-        cfg.status, cfg.current_task = "offline", None
+        cfg.status, cfg.current_task, cfg.block_kind, cfg.block_reason = "offline", None, None, None
         try:
             created = svc.registry.create(cfg)
         except ValueError as e:
@@ -339,6 +340,10 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
     async def check_runtime(aid: str) -> dict:
         return await svc.runner.verify(aid)
 
+    @app.post("/api/agents/{aid}/unblock")
+    async def unblock_agent(aid: str) -> dict:
+        return await svc.runner.unblock(aid)
+
     @app.post("/api/agents/{aid}/tasks", status_code=201)
     async def start_task(aid: str, b: TaskIn) -> dict:
         return await svc.runner.start(aid, b.prompt, b.project_id)
@@ -346,6 +351,10 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
     @app.post("/api/tasks", status_code=201)
     async def queue_task(b: QueueIn) -> dict:  # async: the runner starts asyncio tasks
         return svc.runner.queue(b.agent_id, b.prompt, b.project_id, b.title)
+
+    @app.post("/api/tasks/{tid}/retry", status_code=201)
+    async def retry_task(tid: str) -> dict:
+        return svc.runner.retry(tid)
 
     # ---- BYOK AI providers --------------------------------------------------------------
     @app.get("/api/ai-providers")
@@ -362,7 +371,8 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
 
     @app.post("/api/ai-providers/{pid}/test")
     async def ai_provider_test(pid: str) -> dict:
-        return await svc.aiproviders.test(pid)
+        out = await svc.aiproviders.test(pid)
+        return dict(out, agents_recovered=await svc.runner.recover_provider(pid) if out["verified"] else 0)
 
     @app.get("/api/claude-signin/status")
     def claude_signin_status() -> dict:

@@ -48,17 +48,6 @@ def test_queue_waits_for_verified_runtime_then_starts(env, llm):
     assert wait_task(env, t["id"])["result"] == "late start"
 
 
-def test_failed_task_does_not_start_the_rest_of_the_queue(env, llm):
-    s = llm(status=500)
-    pid = setup_project(env)
-    configure(env, s)
-    a = env.c.post("/api/tasks", json=dict(agent_id="developer", project_id=pid, prompt="a")).json()
-    b = env.c.post("/api/tasks", json=dict(agent_id="developer", project_id=pid, prompt="b")).json()
-    assert wait_task(env, a["id"])["status"] == "failed"
-    time.sleep(0.3)
-    assert env.c.get(f"/api/tasks/{b['id']}").json()["status"] == "queued" and agent(env, "developer")["status"] == "blocked"
-
-
 def test_manager_delegates_to_assigned_agent_and_messages_flow(env, llm):
     # one scripted model per agent: a shared script made this test order-dependent (the child could consume the manager's reply)
     s = llm(script=[oa_tool("delegate_task", {"agent_id": "developer", "prompt": "Implement the thing", "title": "Implement"}), oa_text("Delegated.")])

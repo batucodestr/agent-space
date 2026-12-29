@@ -7,8 +7,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 class FakeLLM:
-    def __init__(self, key="sk-test", script=None, delay=0.0, status=200):
+    def __init__(self, key="sk-test", script=None, delay=0.0, status=200, fail_first=None, error="boom"):
+        """status: every call answers with it. fail_first: HTTP codes for the first calls, then the script runs. error: body of a failure."""
         self.key, self.script, self.delay, self.status = key, list(script or []), delay, status
+        self.fail_first, self.error, self.get_status = list(fail_first or []), error, 200
         self.requests: list[dict] = []
         outer = self
 
@@ -30,6 +32,8 @@ class FakeLLM:
             def do_GET(self):
                 if not self._authed():
                     return self._send(401, {"error": "bad key"})
+                if outer.get_status != 200:
+                    return self._send(outer.get_status, {"error": outer.error})
                 self._send(200, {"data": [{"id": "m"}]})
 
             def do_POST(self):
@@ -39,8 +43,9 @@ class FakeLLM:
                     return self._send(401, {"error": "bad key"})
                 if outer.delay:
                     time.sleep(outer.delay)
-                if outer.status != 200:
-                    return self._send(outer.status, {"error": "boom"})
+                code = outer.fail_first.pop(0) if outer.fail_first else outer.status
+                if code != 200:
+                    return self._send(code, {"error": outer.error})
                 self._send(200, outer.script.pop(0)(body) if callable(outer.script[0]) else outer.script.pop(0))
 
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), H)
