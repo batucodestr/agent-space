@@ -332,11 +332,15 @@ class Integrations:
                     out.append((r.id, spec, pol))
         return out
 
+    def _asks(self, action: dict, policy: str) -> bool:
+        """Sending something out of this machine waits for a human, unless the user let this integration or (auto mode, publish guard off) all of them run."""
+        return action["write"] and policy == "ask" and self.svc.autonomy.asks(["publish"])
+
     def tool_specs(self) -> list[dict]:
         out = []
         for iid, spec, pol in self._active():
             for name, a in spec["actions"].items():
-                note = " Needs human approval before it runs." if a["write"] and pol == "ask" else ""
+                note = " Needs human approval before it runs." if self._asks(a, pol) else ""
                 out.append(dict(name=f"{iid}__{name}", description=f"[{spec['label']}] {a['desc']}{note}", parameters=a["params"]))
         return out
 
@@ -350,9 +354,9 @@ class Integrations:
         aid = uuid.uuid4().hex[:12]
         with Session(self.svc.engine) as s:
             s.add(IntegrationActionRow(id=aid, ts=time.time(), integration=iid, action=action, args=args, actor=actor, task_id=task_id,
-                                       status="pending" if (a["write"] and pol == "ask") else "running"))
+                                       status="pending" if self._asks(a, pol) else "running"))
             s.commit()
-        if a["write"] and pol == "ask":
+        if self._asks(a, pol):
             self.svc.audit.record(actor, "integration.approval_requested", f"{iid}.{action}", "pending", {"action_id": aid})
             self.svc.bus.publish(Event(type="approval.requested", source=actor, agent_id=actor[6:] if actor.startswith("agent:") else None,
                                        payload=dict(integration_action=aid, integration=iid, action=action)))

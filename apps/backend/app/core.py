@@ -187,6 +187,8 @@ class Services:
         from .aiproviders import AIProviders
         self.aiproviders = AIProviders(self)
         self.perms = Permissions(self)
+        from .autonomy import Autonomy
+        self.autonomy = Autonomy(self)
         self.projects = Projects(self)
         self.files = Files(self)
         self.git = Git(self)

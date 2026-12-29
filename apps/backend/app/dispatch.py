@@ -204,6 +204,9 @@ def plan(text: str, agents: list, projects: list[dict], runtime_view, project_id
     if orchestrate:
         names = ", ".join(display_name(by_id[t]) for t in team) or "—"
         notes.append(f"{why}: görev {display_name(agent)} ajanına gidiyor; işi parçalara bölüp şu ekibe dağıtacak: {names}.")
+        idle = [display_name(by_id[t]) for t in team if by_id[t].provider == "unconfigured"]
+        if idle:
+            notes.append("Şu ajanların henüz modeli yok, iş alamazlar: " + ", ".join(idle) + ". Ajanlar ekranından model seçebilirsiniz.")
     if folder:
         notes.append(f"'{folder['name']}' klasörü {'bulundu' if folder['exists'] else 'yok; oluşturulacak'}: {folder['path']} — onaylayınca proje olarak eklenir.")
     elif proj is None:

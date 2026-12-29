@@ -26,7 +26,7 @@ EventType = Literal[
     "server.metrics",
     "project.event",
     "approval.requested",
-    "approval.resolved", "content.job", "content.asset", "integration.action",
+    "approval.resolved", "content.job", "content.asset", "integration.action", "autonomy.changed",
 ]
 
 

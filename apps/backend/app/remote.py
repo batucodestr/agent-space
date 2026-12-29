@@ -504,17 +504,18 @@ class Remote:
         name = posixpath.basename(real)
         diff = "".join(difflib.unified_diff(before.splitlines(True), content.splitlines(True), f"a/{name}", f"b/{name}"))
         cid, agent = uuid.uuid4().hex[:12], actor.startswith("agent:")
+        ask = agent and (not self.svc.autonomy.auto or self.svc.autonomy.asks(["delete"] if before and not content.strip() else []))
         with Session(self.svc.engine) as s:
             s.add(ChangeRow(id=cid, ts=time.time(), path=f"ssh://{sid}{real}", actor=actor, before_sha=before_sha, new_content=content, diff=diff,
-                            status="pending" if agent else "applied"))
+                            status="pending" if ask else "applied"))
             s.commit()
-        if agent:
+        if ask:
             self.svc.audit.record(actor, "ssh.fs.propose", f"{sid}:{real}", detail={"change": cid})
             self.svc.bus.publish(Event(type="file.changed", source=actor, agent_id=actor[6:], payload=dict(path=real, server_id=sid, status="pending", change_id=cid)))
             return dict(status="pending", change_id=cid, diff=diff)
         await self._apply(sid, real, content)
         self.svc.audit.record(actor, "ssh.fs.write", f"{sid}:{real}", detail={"change": cid})
-        self.svc.bus.publish(Event(type="file.changed", source=actor, payload=dict(path=real, server_id=sid, status="applied", change_id=cid)))
+        self.svc.bus.publish(Event(type="file.changed", source=actor, agent_id=actor[6:] if agent else None, payload=dict(path=real, server_id=sid, status="applied", change_id=cid)))
         return dict(status="applied", change_id=cid, sha=sha(content), diff=diff)
 
     async def resolve_change(self, cid: str, accept: bool) -> dict:

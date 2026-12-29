@@ -62,6 +62,8 @@ class ToolBox:
                 continue
             if s["name"] == "run_command" and lvl < 3:
                 continue
+            if s["name"] == "write_file" and self.svc.autonomy.auto:
+                s = dict(s, description="Write the full content of a file. It is saved at once and recorded with its diff.")
             out.append(s)
         out += MESSAGING
         if self.agent.role in MANAGER_ROLES or "delegate_task" in self.agent.tools:
@@ -112,6 +114,8 @@ class ToolBox:
     async def _t_write_file(self, path: str, content: str) -> str:
         p = self._abs(path)
         r = await self.svc.remote.write_file(self.sid, p, content, None, self.actor) if self.sid else self.svc.files.write_file(p, content, None, self.actor)
+        if r["status"] == "applied":
+            return f"Saved {path}."
         return f"Proposal {r.get('change_id')} recorded as {r['status']}; the file is unchanged until a human accepts it."
 
     async def _t_run_command(self, command: str, cwd: str = ".") -> str:
@@ -128,6 +132,9 @@ class ToolBox:
         return "ERROR: command exceeded the wait limit and was killed"
 
     async def _t_delegate_task(self, agent_id: str, prompt: str, title: str | None = None) -> str:
+        a = self.svc.registry.get(agent_id)
+        if a is not None and agent_id in self.project["agent_ids"] and a.provider == "unconfigured":  # it would wait in that queue forever
+            raise ValueError(f"{agent_id} has no AI model configured, so it cannot work. Pick another teammate or do this part yourself, and tell the user")
         t = self.svc.runner.delegate(self.agent.id, agent_id, prompt, self.project["id"], title, self.task_id)
         return f"Task {t['id']} queued for {agent_id}."
 

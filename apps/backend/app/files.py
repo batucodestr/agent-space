@@ -78,18 +78,20 @@ class Files:
         diff = "".join(difflib.unified_diff(before.splitlines(True), content.splitlines(True), f"a/{real.name}", f"b/{real.name}"))
         cid = uuid.uuid4().hex[:12]
         agent = actor.startswith("agent:")
+        # emptying a file is a deletion in all but name
+        ask = agent and (not self.svc.autonomy.auto or self.svc.autonomy.asks(["delete"] if before and not content.strip() else []))
         row = ChangeRow(id=cid, ts=time.time(), path=str(real), actor=actor, before_sha=before_sha, new_content=content, diff=diff,
-                        status="pending" if agent else "applied")
+                        status="pending" if ask else "applied")
         with Session(self.svc.engine) as s:
             s.add(row)
             s.commit()
-        if agent:  # agents never write directly: a human reviews the diff first
+        if ask:  # a human reviews the diff first; in auto mode the change is applied and stays listed with its diff
             self.svc.audit.record(actor, "fs.propose", real, detail={"change": cid})
             self.svc.bus.publish(Event(type="file.changed", source=actor, agent_id=actor[6:], payload={"path": str(real), "status": "pending", "change_id": cid}))
             return dict(status="pending", change_id=cid, diff=diff)
         self._apply(real, content)
         self.svc.audit.record(actor, "fs.write", real, detail={"change": cid})
-        self.svc.bus.publish(Event(type="file.changed", source=actor, payload={"path": str(real), "status": "applied", "change_id": cid}))
+        self.svc.bus.publish(Event(type="file.changed", source=actor, agent_id=actor[6:] if agent else None, payload={"path": str(real), "status": "applied", "change_id": cid}))
         return dict(status="applied", change_id=cid, sha=sha(content), diff=diff)
 
     @staticmethod

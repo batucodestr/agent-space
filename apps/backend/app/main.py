@@ -180,6 +180,11 @@ class BudgetIn(BaseModel):
     monthly_usd: float | None = None
 
 
+class AutonomyIn(BaseModel):
+    mode: Literal["ask", "auto"]
+    guards: dict[str, bool] | None = None
+
+
 class VaultIn(BaseModel):
     target: Literal["os", "file"]
 
@@ -410,6 +415,14 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
     def usage_budget(b: BudgetIn) -> dict:
         return svc.usage.set_budget(b.mode, b.monthly_tokens, b.monthly_usd)
 
+    @app.get("/api/autonomy")
+    def autonomy_get() -> dict:
+        return svc.autonomy.get()
+
+    @app.put("/api/autonomy")
+    def autonomy_set(b: AutonomyIn) -> dict:
+        return svc.autonomy.set(b.mode, b.guards)
+
     @app.get("/api/diagnostics")
     async def diagnostics_endpoint() -> list[dict]:
         from . import diagnostics
@@ -461,6 +474,18 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
                     continue
         writable = [r for r, lvl in roots if lvl >= WRITE]
         return dict(path=str(writable[0] / name), exists=False) if writable else None
+
+    @app.post("/api/dispatch/chat")
+    async def dispatch_chat(b: DispatchIn) -> dict:
+        """A message in the office chat. Ask mode: returns the plan for the user to confirm. Auto mode: a plan that needs no choice from
+        the user starts right away and its task comes back too."""
+        p = dispatch_plan(b)
+        if not svc.autonomy.auto or not p.get("ok"):
+            return dict(plan=p, task=None)
+        folder = p.get("folder")
+        out = _run_plan(DispatchRunIn(text=p["text"], title=p["title"], agent_id=p["agent_id"], project_id=p["project_id"],
+                                      folder_path=folder["path"] if folder and not p["project_id"] else None, assign=p["assign"]))
+        return dict(plan=p, task=out["task"])
 
     @app.post("/api/dispatch/run", status_code=201)
     async def dispatch_run(b: DispatchRunIn) -> dict:

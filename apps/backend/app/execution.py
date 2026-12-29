@@ -20,23 +20,36 @@ from .core import EXECUTE
 from .db import ApprovalRow
 from .events import Event
 
-DANGEROUS: list[tuple[str, str]] = [
-    (r"(^|[\s;&|(`])rm\s", "deletes files/directories"), (r"\brmdir\b|\bunlink\b|\bshred\b", "deletes files/directories"),
-    (r"\bfind\b.*(-delete|-exec\s+rm)", "deletes files/directories"), (r"\bchmod\b.*\s-\w*R|\bchown\b.*\s-\w*R|\bchmod\s+-R|\bchown\s+-R", "recursive permission change"),
-    (r"\bsudo\b|\bsu\s|\bdoas\b", "privilege escalation"),
-    (r"\b(apt|apt-get|yum|dnf|apk|pacman|zypper|brew|port|snap)\s+(install|remove|purge|upgrade|update|uninstall)", "installs/removes system packages"),
-    (r"\b(npm|pnpm|yarn|pip3?|gem|cargo)\b.*\s(-g|--global)\b", "global package install"),
-    (r"\b(systemctl|service|launchctl|initctl)\b", "service/system configuration"), (r"\b(shutdown|reboot|halt|poweroff)\b", "restarts the machine"),
-    (r"\bmkfs|\bdd\s+if=|>\s*/dev/(sd|nvme|disk)|\bfdisk\b|\bdiskutil\b", "disk-level operation"),
-    (r"\bdrop\s+(database|table|schema)\b|\btruncate\s+table\b|\bdelete\s+from\b|\bdropdb\b", "destructive database operation"),
-    (r"\bgit\s+push\b.*(--force|-f\b|--delete)|\bgit\s+reset\s+--hard|\bgit\s+clean\s+-\w*f|\bgit\s+branch\s+-D", "destructive git operation"),
-    (r"\bdocker\s+(rm|rmi|kill|stop|system\s+prune|volume\s+rm|compose\s+down)|\bkubectl\s+(delete|apply|scale|rollout)", "container/cluster change"),
-    (r"\b(curl|wget)\b.*\|\s*(sh|bash|zsh|python3?)\b", "pipes remote content into a shell"),
-    (r"\beval\b|\$\(|`|\bexec\s", "dynamic command construction"), (r"\b(pkill|killall|kill\s+-9)\b", "kills processes"),
-    (r"\bterraform\s+(apply|destroy)|\bdeploy\b|\bansible-playbook\b", "deployment/infrastructure change"),
-    (r"/etc/|~/\.ssh|\.ssh/|/\.aws|id_rsa|\.env\b", "touches system config or credentials"),
+# (pattern, reason shown to the user, kind: see autonomy.py)
+DANGEROUS: list[tuple[str, str, str]] = [
+    (r"(^|[\s;&|(`])rm\s", "deletes files/directories", "delete"), (r"\brmdir\b|\bunlink\b|\bshred\b", "deletes files/directories", "delete"),
+    (r"\bfind\b.*(-delete|-exec\s+rm)", "deletes files/directories", "delete"),
+    (r"\bchmod\b.*\s-\w*R|\bchown\b.*\s-\w*R|\bchmod\s+-R|\bchown\s+-R", "recursive permission change", "system"),
+    (r"\bsudo\b|\bsu\s|\bdoas\b", "privilege escalation", "credentials"),
+    (r"\b(apt|apt-get|yum|dnf|apk|pacman|zypper|brew|port|snap)\s+(install|remove|purge|upgrade|update|uninstall)", "installs/removes system packages", "system"),
+    (r"\b(npm|pnpm|yarn|pip3?|gem|cargo)\b.*\s(-g|--global)\b", "global package install", "system"),
+    (r"\b(systemctl|service|launchctl|initctl)\b", "service/system configuration", "system"), (r"\b(shutdown|reboot|halt|poweroff)\b", "restarts the machine", "system"),
+    (r"\bmkfs|\bdd\s+if=|>\s*/dev/(sd|nvme|disk)|\bfdisk\b|\bdiskutil\b", "disk-level operation", "delete"),
+    (r"\bdrop\s+(database|table|schema)\b|\btruncate\s+table\b|\bdelete\s+from\b|\bdropdb\b", "destructive database operation", "delete"),
+    (r"\bgit\s+push\b.*(--force|-f\b|--delete)|\bgit\s+reset\s+--hard|\bgit\s+clean\s+-\w*f|\bgit\s+branch\s+-D", "destructive git operation", "delete"),
+    (r"\bdocker\s+(rm|rmi|kill|stop|system\s+prune|volume\s+rm|compose\s+down)|\bkubectl\s+(delete|apply|scale|rollout)", "container/cluster change", "delete"),
+    (r"\b(curl|wget)\b.*\|\s*(sh|bash|zsh|python3?)\b", "pipes remote content into a shell", "system"),
+    (r"\beval\b|\$\(|`|\bexec\s", "dynamic command construction", "system"), (r"\b(pkill|killall|kill\s+-9)\b", "kills processes", "system"),
+    (r"\bterraform\s+(apply|destroy)|\bdeploy\b|\bansible-playbook\b", "deployment/infrastructure change", "publish"),
+    (r"/etc/|~/\.ssh|\.ssh/|/\.aws|id_rsa|\.env\b", "touches system config or credentials", "credentials"),
 ]
-_DANGEROUS = [(re.compile(p, re.I), why) for p, why in DANGEROUS]
+# Asked for agents only: people type these in the terminal themselves.
+AGENT_DANGEROUS: list[tuple[str, str, str]] = [
+    (r"(^|[\s;&|(])(del|erase|rd)\s|\bremove-item\b|\bfs\.rm|\brmtree\b|\bos\.(remove|unlink)\b|\btruncate\s+-s", "deletes files/directories", "delete"),
+    (r"\bgit\s+push\b|\bgh\s+(release|pr|issue|repo|gist|workflow)\s+(create|edit|merge|delete|run|comment|close)", "publishes to a remote repository", "publish"),
+    (r"\b(npm|pnpm|yarn|cargo|poetry|uv|gem)\s+(publish|push)\b|\btwine\s+upload\b|\bdocker\s+push\b", "publishes a package or image", "publish"),
+    (r"\b(vercel|netlify|firebase|wrangler|flyctl|fly|heroku|surge)\b", "publishes to a hosting service", "publish"),
+    (r"\bcurl\b.*\s(-X\s*(POST|PUT|PATCH|DELETE)|--request|-d\b|--data|-F\b|--form|-T\b|--upload-file|--json)|\bwget\b.*--(post|method)|\b(scp|rsync|sftp)\b.*\S:",
+     "sends data to another machine", "publish"),
+    (r"\b(aws|gcloud|az|doctl|hcloud|linode-cli|oci)\s+\S", "may use a paid cloud service", "paid"), (r"\bterraform\s+apply\b|\bstripe\b|\bpulumi\s+up\b", "may cost money", "paid"),
+]
+_DANGEROUS = [(re.compile(p, re.I), why, kind) for p, why, kind in DANGEROUS]
+_AGENT_DANGEROUS = [(re.compile(p, re.I), why, kind) for p, why, kind in AGENT_DANGEROUS]
 SECRET_ENV = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL)", re.I)
 
 
@@ -52,12 +65,17 @@ def docker_argv(command: str, cwd: str, image: str | None = None) -> list[str]:
             image or os.environ.get("AGENT_SPACE_SANDBOX_IMAGE", "python:3.13-slim"), "bash", "-c", command]
 
 
+def risks(cmd: str, agent: bool = False) -> list[tuple[str, str]]:
+    """[(reason, kind)] of what looks risky in a command. A heuristic, not a sandbox: see the module docstring."""
+    seen: dict[str, str] = {}
+    for rx, why, kind in _DANGEROUS + (_AGENT_DANGEROUS if agent else []):
+        if rx.search(cmd):
+            seen.setdefault(why, kind)
+    return list(seen.items())
+
+
 def classify(cmd: str) -> list[str]:
-    seen: list[str] = []
-    for rx, why in _DANGEROUS:
-        if rx.search(cmd) and why not in seen:
-            seen.append(why)
-    return seen
+    return [why for why, _ in risks(cmd)]
 
 
 def clean_env() -> dict:
@@ -78,6 +96,7 @@ class Executor:
         self._procs: dict[str, asyncio.subprocess.Process] = {}
         self.remote_kill: dict[str, object] = {}
         self._pending: dict[str, dict] = {}
+        self._reports: set[asyncio.Task] = set()
         # approvals only live in memory while pending: anything left over from a previous process can no longer be executed
         with Session(svc.engine) as s:
             for r in s.scalars(select(ApprovalRow).where(ApprovalRow.status == "pending")):
@@ -95,7 +114,12 @@ class Executor:
             real = str(lp)
         if not command.strip():
             raise ValueError("empty command")
-        reasons = classify(command)
+        agent = actor.startswith("agent:")
+        found = risks(command, agent)
+        reasons = [why for why, _ in found]
+        if reasons and agent and not self.svc.autonomy.asks(kind for _, kind in found):
+            self.svc.audit.record(actor, "exec.auto_approved", command, detail={"cwd": real, "reasons": reasons, "server": server_id})
+            reasons = []
         if reasons:
             aid = uuid.uuid4().hex[:12]
             with Session(self.svc.engine) as s:
@@ -143,8 +167,19 @@ class Executor:
             with Session(self.svc.engine) as s:
                 s.get(ApprovalRow, aid).run_id = run["run_id"]
                 s.commit()
+        if actor.startswith("agent:") and self.svc.registry.get(actor[6:]):
+            self._reports.add(t := asyncio.create_task(self._report(actor[6:], cmd, run["run_id"] if run else None)))
+            t.add_done_callback(self._reports.discard)
         with Session(self.svc.engine) as s:
             return {**_approval(s.get(ApprovalRow, aid)), "run": run}
+
+    async def _report(self, agent_id: str, command: str, rid: str | None) -> None:
+        """The agent moved on while its command waited for a human: tell it how that ended (it reads this with its next task)."""
+        while rid and (v := self.view(rid, 60)) and v["status"] == "running":
+            await asyncio.sleep(0.2)
+        text = (f"The user approved your command `{command[:300]}`: exit_code={v['exit_code']} status={v['status']}\n" + "\n".join(v["output"])[-1500:]
+                if rid and v else f"The user rejected your command `{command[:300]}`. It did not run.")
+        self.svc.comms.send("user", agent_id, text)
 
     # ---- run bookkeeping shared by local and remote runs --------------------------------
     def new_run(self, command: str, cwd: str, actor: str, approval_id: str | None, server_id: str | None = None) -> dict:

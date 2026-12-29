@@ -4,6 +4,8 @@ from app import dispatch
 
 
 class A:
+    provider = "openai"
+
     def __init__(self, id, dept): self.id, self.department, self.name = id, dept, id.title()
 
 
