@@ -15,12 +15,21 @@ const REASONS: Record<string, string> = {
   "touches system config or credentials": "sistem ayarlarına ya da kimlik bilgilerine dokunur", "publishes to a remote repository": "uzak depoya gönderir", "publishes a package or image": "paket ya da imaj yayınlar",
   "publishes to a hosting service": "barındırma servisinde yayınlar", "sends data to another machine": "başka bir bilgisayara veri gönderir", "may use a paid cloud service": "ücretli bulut hizmeti kullanabilir", "may cost money": "ücret doğurabilir",
 };
+/** A provider's own words are English and technical: say first, in Turkish, what they mean. Our own Turkish messages pass through. */
+export function errorText(e: string): string {
+  const code = +(/HTTP (\d{3})/.exec(e)?.[1] ?? 0);
+  const tr = /credit balance|insufficient|billing/i.test(e) || code === 402 ? "Sağlayıcı hesabında kredi ya da kota bitti" : /cannot reach the provider/.test(e) ? "Sağlayıcıya ulaşılamadı; internet bağlantısını denetleyin"
+    : code === 429 ? "Sağlayıcının istek sınırına takıldı" : code >= 500 || code === 408 ? "Sağlayıcı şu an yanıt veremiyor" : code === 401 || code === 403 || /rejected the API key|no API key/.test(e) ? "Sağlayıcı anahtarı ya da oturumu kabul etmedi"
+    : code === 404 ? "Model bulunamadı ya da hesabınızın erişimi yok" : code ? "Sağlayıcı bu isteği kabul etmedi" : /backend restart/.test(e) ? "Uygulama yeniden başlatıldığı için yarıda kaldı" : e === "cancelled by user" ? "Siz iptal ettiniz" : "";
+  return tr ? `${tr} (${e})` : e;
+}
+const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1).trimEnd() + "…" : s);
 export const reasonText = (r: string) => REASONS[r] ?? r;
 /** Human-readable line for a bus event. Only describes what the event really carries. */
 export function describe(ev: BusEvent, agents: Record<string, Agent>): { text: string; tone: "ok" | "warn" | "err" | "info" | "dim" } | null {
   const who = ev.agent_id ? agentNameById(agents, ev.agent_id) : null; const p = ev.payload ?? {};
   switch (ev.type) {
-    case "agent.status": return { text: `${who} artık ${ST[p.status] ?? p.status}${p.task ? `: ${String(p.task).slice(0, 60)}` : ""}`, tone: p.status === "working" ? "info" : p.status === "blocked" ? "err" : "dim" };
+    case "agent.status": return String(p.task ?? "").includes(" · sağlayıcı yanıt vermedi") ? null /* task.progress says it */ : { text: `${who} artık ${ST[p.status] ?? p.status}${p.task ? `: ${cut(String(p.task), 60)}` : ""}`, tone: p.status === "working" ? "info" : p.status === "blocked" ? "err" : "dim" };
     case "agent.created": return { text: `Ajan oluşturuldu: ${p.name ?? p.id}`, tone: "ok" };
     case "agent.message": return { text: `${agentNameById(agents, p.from) ?? "siz"} → ${agentNameById(agents, p.to)}: mesaj`, tone: "info" };
     case "tool.executed": return { text: `${who ?? "Ajan"} şunu çalıştırdı: ${p.tool}${p.ok ? "" : " (başarısız)"}`, tone: p.ok ? "ok" : "err" };

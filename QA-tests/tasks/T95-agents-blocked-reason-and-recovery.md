@@ -19,7 +19,7 @@
 4. Click `Yeniden dene / Aç` while the provider still answers 401. Assert: the agent stays blocked and the reason is still shown.
 5. Make the provider answer 200. Click `Yeniden dene / Aç`. Assert: the notice disappears, the agent is `boşta` or `çalışıyor`, provider and model are unchanged.
 6. Make the next two calls answer 503, then 200. Give the agent another task. Assert: it finishes as `Tamamlandı` and the agent was never `engelli`.
-7. In `Görevler`, a failed task has `Yeniden dene`; clicking it creates a new task that finishes.
+7. Make one call answer 400 (401 and 503 put the task back in the queue), then 200 again. In `Görevler`, the failed task has `Yeniden dene`; clicking it creates a new task that finishes.
 
 ## Acceptance criteria
 - [ ] The reason is in Turkish, specific, and offers a way out.

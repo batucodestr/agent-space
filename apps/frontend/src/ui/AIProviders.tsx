@@ -153,9 +153,9 @@ export default function AIProviders() {
         </ul>
       </div>
       {list === null && <div style={{ color: "var(--text-3)" }}>Yükleniyor…</div>}
-      {list?.filter((p) => p.signin).map((p) => <ClaudeSigninCard key={p.id} p={p} reload={reload} />)}
+      {list?.filter((p) => p.signin).map((p) => <div key={p.id} id={"ai-" + p.id}><ClaudeSigninCard p={p} reload={reload} /></div>)}
       {list && <div className="muted" style={{ marginTop: 4 }}>…ya da bir sağlayıcının API anahtarını ekleyin:</div>}
-      {list?.filter((p) => !p.signin).map((p) => <ProviderCard key={p.id} p={p} reload={reload} />)}
+      {list?.filter((p) => !p.signin).map((p) => <div key={p.id} id={"ai-" + p.id}><ProviderCard p={p} reload={reload} /></div>)}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { reloadAgents, useStore } from "../store";
 import { agentName, agentNameById } from "./names";
 import { useProviders } from "./AIProviders";
 import { ProviderLogo } from "./ProviderLogo";
+import { errorText } from "./describe";
 import { Err, btn, card, input } from "./kit";
 
 type Row = { agent_id: string; saved: boolean; verified: boolean; error: string | null };
@@ -25,16 +26,16 @@ export function BulkAI() {
   if (!open) return <div><button style={btn} onClick={() => setOpen(true)}>Modeli toplu uygula</button></div>;
   const ok = rows?.filter((r) => r.verified).length ?? 0;
   return (
-    <section style={{ ...card, display: "grid", gap: 12 }} aria-label="Modeli toplu uygula">
+    <section style={{ ...card, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12 }} aria-label="Modeli toplu uygula">
       <div className="row"><b style={{ flex: 1 }}>Modeli toplu uygula</b><button className="ghost-btn" onClick={() => setOpen(false)}>Kapat</button></div>
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
         <ProviderLogo id={f.provider_id} size={26} />
-        <select aria-label="Toplu sağlayıcı" style={input} value={f.provider_id} onChange={(e) => { setErr(null); setF({ ...f, provider_id: e.target.value, model: provs?.find((p) => p.id === e.target.value)?.default_model ?? "" }); }}>
+        <select aria-label="Toplu sağlayıcı" style={{ ...input, maxWidth: "100%" }} value={f.provider_id} onChange={(e) => { setErr(null); setF({ ...f, provider_id: e.target.value, model: provs?.find((p) => p.id === e.target.value)?.default_model ?? "" }); }}>
           <option value="" disabled>Sağlayıcı seçin</option>
           {provs?.map((p) => <option key={p.id} value={p.id} disabled={!p.has_key}>{p.label}{p.has_key ? "" : p.signin ? " (giriş yapılmadı)" : " (anahtar yok)"}</option>)}
         </select>
-        <select aria-label="Toplu model" style={{ ...input, minWidth: 220 }} value={f.model} disabled={!f.provider_id} onChange={(e) => setF({ ...f, model: e.target.value })}>
-          <option value="" disabled>{f.provider_id ? (models.length ? "Model seçin" : "Modeller yükleniyor…") : "Önce sağlayıcı seçin"}</option>
+        <select aria-label="Toplu model" style={{ ...input, minWidth: 220, maxWidth: "100%" }} value={f.model} disabled={!f.provider_id} onChange={(e) => setF({ ...f, model: e.target.value })}>
+          <option value="" disabled>{f.provider_id ? (models.length ? "Model seçin" : err ? "Model listesi alınamadı" : "Modeller yükleniyor…") : "Önce sağlayıcı seçin"}</option>
           {f.model && !models.some((m) => m.id === f.model) && <option value={f.model}>{f.model}</option>}
           {models.map((m) => <option key={m.id} value={m.id}>{m.id}</option>)}
         </select>
@@ -53,7 +54,7 @@ export function BulkAI() {
       {rows && (
         <div role="status" style={{ display: "grid", gap: 8 }}>
           <b style={{ fontSize: 13 }}>{ok} ajan doğrulandı{rows.length > ok ? `, ${rows.length - ok} ajan başarısız` : ""}</b>
-          <ul className="bulk-res">{rows.map((r) => <li key={r.agent_id} className={r.verified ? "ok" : "err"}><b>{agentNameById(agents, r.agent_id)}</b><span>{r.verified ? "doğrulandı" : `${r.saved ? "kaydedildi, doğrulanamadı" : "kaydedilmedi"}: ${r.error}`}</span></li>)}</ul>
+          <ul className="bulk-res">{rows.map((r) => <li key={r.agent_id} className={r.verified ? "ok" : "err"}><b>{agentNameById(agents, r.agent_id)}</b><span>{r.verified ? "doğrulandı" : `${r.saved ? "kaydedildi, doğrulanamadı" : "kaydedilmedi"}: ${errorText(r.error ?? "")}`}</span></li>)}</ul>
         </div>)}
       <Err e={err} />
     </section>

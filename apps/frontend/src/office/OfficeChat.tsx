@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { api, post } from "../api";
 import { useStore } from "../store";
 import { RetryTask, WaitingNote } from "../ui/Blocked";
+import { errorText } from "../ui/describe";
 import { Icon } from "../ui/icons";
 
 type Plan = {
@@ -58,7 +59,7 @@ function TaskCard({ taskId }: { taskId: string }) {
       )}
       <UsageLine usage={t.usage} />
       {(final ?? t).result && <pre className="res">{(final ?? t).result}</pre>}
-      {t.error && <div className="res errtxt">{t.status === "queued" ? "Bekliyor: " : ""}{t.error}</div>}
+      {t.error && <div className="res errtxt">{t.status === "queued" ? "Bekliyor: " : ""}{errorText(t.error)}</div>}
       <WaitingNote t={{ steps: [t, ...subs].flatMap((x) => x.steps) }} />
       <RetryTask t={t} />
       <button className="link" onClick={() => setView("tasks")}>Görevler ekranında aç →</button>

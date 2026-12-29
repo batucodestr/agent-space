@@ -15,12 +15,19 @@ export const BLOCKS: Record<string, { title: string; advice: string; goto?: "set
   repeated: { title: "Üst üste birkaç görev başarısız oldu", advice: "Son görevin hatasına bakın, sonra ajanı yeniden açın." },
 };
 
+/** The key is what the user came for, and Settings is long. The screen loads on demand, so wait for it (2 s at most). */
+function scrollToProvider(id: string, left = 40) {
+  const el = document.getElementById("ai-" + id);
+  if (el) el.scrollIntoView({ block: "center" }); else if (left) setTimeout(scrollToProvider, 50, id, left - 1);
+}
+
 /** Why an agent is blocked and one button to get it going again. Nothing has to be configured anew. */
 export function BlockedNotice({ a, name }: { a: Agent; name?: boolean }) {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null); const setView = useStore((s) => s.setView); const view = useStore((s) => s.view);
+  const [tried, setTried] = useState<string | null>(null);
   if (a.status !== "blocked") return null;
   const b = BLOCKS[a.block_kind ?? ""] ?? { title: "Ajan durdu", advice: "Nedeni görmek için yeniden deneyin." };
-  const retry = () => { setBusy(true); setErr(null); post(`/api/agents/${a.id}/unblock`).catch((e) => setErr(e.message)).finally(() => setBusy(false)); };
+  const retry = () => { setBusy(true); setErr(null); setTried(null); post<{ agent: Agent }>(`/api/agents/${a.id}/unblock`).then((r) => { if (r.agent.status === "blocked") setTried(new Date().toLocaleTimeString("tr")); }).catch((e) => setErr(e.message)).finally(() => setBusy(false)); };
   return (
     <div className="blocked" role="status">
       <Icon name="alert" size={18} />
@@ -30,8 +37,9 @@ export function BlockedNotice({ a, name }: { a: Agent; name?: boolean }) {
         {a.block_reason && <details><summary>Sağlayıcının yanıtı</summary><code>{a.block_reason}</code></details>}
         <div className="row" style={{ flexWrap: "wrap", marginTop: 8 }}>
           <button className="primary-btn" disabled={busy} onClick={retry}>{busy ? "Deneniyor…" : "Yeniden dene / Aç"}</button>
-          {b.goto && b.goto !== view && <button className="ghost-btn" onClick={() => setView(b.goto!)}>{b.goto === "settings" ? "Ayarlar'a git" : "Ajanlar'a git"}</button>}
+          {b.goto && b.goto !== view && <button className="ghost-btn" onClick={() => { setView(b.goto!); if (b.goto === "settings") scrollToProvider(a.provider); }}>{b.goto === "settings" ? "Ayarlar'a git" : "Ajanlar'a git"}</button>}
         </div>
+        {tried && <p role="alert" style={{ color: "var(--warn)" }}>{tried} itibarıyla yeniden denendi, sorun sürüyor.</p>}
         <Err e={err} />
       </div>
     </div>
@@ -50,5 +58,5 @@ export function RetryTask({ t, done }: { t: { id: string; status: string }; done
 export function WaitingNote({ t }: { t: { steps: { output: string }[] } }) {
   const pending = useStore((s) => s.pendingApprovals); const setView = useStore((s) => s.setView);
   const n = Object.keys(pending).filter((id) => t.steps.some((x) => x.output.includes(id))).length;
-  return n ? <button className="link" style={{ color: "var(--warn)", justifySelf: "start" }} onClick={() => setView("approvals")}>{n} isteği onayınızı bekliyor →</button> : null;
+  return n ? <button className="link" style={{ color: "var(--warn)", marginTop: 4 }} onClick={() => setView("approvals")}>{n} isteği onayınızı bekliyor →</button> : null;
 }

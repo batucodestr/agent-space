@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { api, post } from "../api";
 import { useStore } from "../store";
 import { drawChar, lookFor } from "../office/sprites";
-import { ago, describe, ST, TS } from "./describe";
+import { ago, describe, errorText, ST, TS } from "./describe";
 import { BlockedNotice, RetryTask } from "./Blocked";
 import { ProviderLogo, runtimeName } from "./ProviderLogo";
 import { Icon } from "./icons";
@@ -68,7 +68,7 @@ export default function AgentPanel() {
           tasks.slice(0, 5).map((t) => (
             <div key={t.id} className="task-mini">
               <div className="row"><span className={"chip " + (t.status === "done" ? "ok" : t.status === "failed" ? "err" : t.status === "running" ? "info" : "")} style={{ padding: "0 7px" }}>{TS[t.status] ?? t.status}</span><b style={{ fontWeight: 550, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title ?? t.prompt.slice(0, 44)}</b></div>
-              <span style={{ color: "var(--text-3)", fontSize: 11.5 }}>{t.steps.length} araç çağrısı{t.error ? ` · ${String(t.error).slice(0, 60)}` : ""}</span>
+              <span style={{ color: "var(--text-3)", fontSize: 11.5 }}>{t.steps.length} araç çağrısı{t.error ? ` · ${errorText(String(t.error)).split(" (")[0]}` : ""}</span>
               <RetryTask t={t} />
             </div>))}
         {tasks && tasks.length > 5 && <button style={{ ...btn, justifySelf: "start" }} onClick={() => setView("tasks")}>Tüm görevler</button>}

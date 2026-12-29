@@ -2,7 +2,7 @@ import { agentName } from "./names";
 import { useEffect, useState } from "react";
 import { api, post } from "../api";
 import { reloadAgents, useStore } from "../store";
-import { ST, ST_COLOR, TS } from "./describe";
+import { ST, ST_COLOR, TS, errorText } from "./describe";
 import { DEPT_TR } from "../office/OfficeChat";
 import { UsageLine, useProviders } from "./AIProviders";
 import { BlockedNotice, RetryTask } from "./Blocked";
@@ -25,7 +25,7 @@ function Detail({ id }: { id: string }) {
     try {
       const r = await api(`/api/agents/${id}/ai`, { method: "PUT", body: JSON.stringify({ provider_id: ai.provider_id, model: ai.model, temperature: ai.temperature === "" ? null : +ai.temperature, max_tokens: ai.max_tokens === "" ? null : +ai.max_tokens, system_instructions: ai.system }) });
       const v = await post(`/api/agents/${id}/runtime/check`); setRt(v); setErr(null); await reloadAgents();
-      setAiNote(v.verified ? "Kaydedildi ve sağlayıcıya gerçek bir istekle doğrulandı. Ajan hazır." : `Kaydedildi ama doğrulanamadı: ${v.last_error}`); void r;
+      setAiNote(v.verified ? "Kaydedildi ve sağlayıcıya gerçek bir istekle doğrulandı. Ajan hazır." : `Kaydedildi ama doğrulanamadı: ${errorText(v.last_error)}`); void r;
     } catch (e: any) { fail(e); }
   };
   const loadRt = () => api(`/api/agents/${id}/runtime`).then((r) => { setRt(r); if (r.provider) setF((x: any) => ({ ...x, provider: r.provider, model: r.config.model ?? "", base_url: r.config.base_url ?? "", argv: (r.config.argv ?? []).join(" ") })); });
@@ -52,7 +52,7 @@ function Detail({ id }: { id: string }) {
       <div style={{ ...card, display: "grid", gap: 8 }}>
         <b>AI modeli (kendi sağlayıcı anahtarınızla)</b>
         <div style={{ fontSize: 12, color: "var(--text-2)" }}>
-          {rt?.config?.provider_ref ? `Şu an: ${provs?.find((p) => p.id === rt.config.provider_ref)?.label ?? rt.config.provider_ref} · ${rt.config.model} · ${rt.verified ? "doğrulandı" : "DOĞRULANMADI"}` : "Bu ajan için sağlayıcı seçilmedi: ajan çevrimdışı kalır."}
+          {rt?.config?.provider_ref ? `Şu an: ${provs?.find((p) => p.id === rt.config.provider_ref)?.label ?? rt.config.provider_ref} · ${rt.config.model} · ${a.status === "blocked" ? "şu an çalışamıyor" : rt.verified ? "doğrulandı" : "DOĞRULANMADI"}` : "Bu ajan için sağlayıcı seçilmedi: ajan çevrimdışı kalır."}
           {rt?.config?.provider_ref && rt.config.temperature != null ? ` · sıcaklık ${rt.config.temperature}` : ""}
         </div>
         {provs && !provs.some((p) => p.has_key) && <div style={{ fontSize: 12.5, color: "var(--warn)" }}>Önce Ayarlar › AI Sağlayıcıları bölümünden Claude hesabınızla giriş yapın ya da kendi API anahtarınızı ekleyin. Geliştiricinin anahtarları kullanılmaz.</div>}
@@ -110,7 +110,7 @@ function Detail({ id }: { id: string }) {
           <div style={{ cursor: "pointer" }} {...tap(() => setOpen(open === t.id ? null : t.id))} aria-expanded={open === t.id}><b style={{ color: t.status === "done" ? "var(--ok)" : t.status === "failed" ? "var(--err)" : "var(--info)" }}>{TS[t.status] ?? t.status}</b> · {t.prompt.slice(0, 90)} · {t.steps.length} araç çağrısı</div>
           {open === t.id && <div style={{ ...mono, display: "grid", gap: 4, marginTop: 8 }}>
             {t.steps.map((s: any, i: number) => <div key={i} style={{ color: s.ok ? undefined : "var(--err)" }}>{s.ok ? "✔" : "✘"} {s.tool}({JSON.stringify(s.args)}) → {s.output.slice(0, 120)}</div>)}
-            {t.result && <pre style={{ whiteSpace: "pre-wrap", margin: "6px 0 0" }}>{t.result}</pre>}{t.error && <div style={{ color: "var(--err)" }}>{t.error}</div>}</div>}
+            {t.result && <pre style={{ whiteSpace: "pre-wrap", margin: "6px 0 0" }}>{t.result}</pre>}{t.error && <div style={{ color: "var(--err)" }}>{errorText(t.error)}</div>}</div>}
           <RetryTask t={t} done={loadTasks} />
         </div>
       ))}

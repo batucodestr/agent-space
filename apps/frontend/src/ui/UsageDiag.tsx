@@ -85,7 +85,7 @@ export function Diagnostics() {
       <div><button style={btn} disabled={busy} onClick={run}>{busy ? "Kontrol ediliyor…" : "Tanılamayı yeniden çalıştır"}</button></div>
       <Err e={err} />
       {r?.map((x) => (
-        <div key={x.name} style={{ ...card, display: "grid", gap: 2 }}>
+        <div key={x.name} style={{ ...card, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 2, overflowWrap: "anywhere" }}>
           <div style={{ display: "flex", gap: 10, alignItems: "baseline" }}><b style={{ minWidth: 170 }}>{x.name}</b><span style={{ color: (ST[x.status] ?? ST.info).c, fontSize: 12.5 }}>{(ST[x.status] ?? ST.info).t}</span></div>
           <div style={{ fontSize: 12.5, color: "var(--text-2)" }}>{x.detail}</div>
           {x.fix && <div style={{ fontSize: 12.5 }}>Öneri: <code>{x.fix}</code></div>}
