@@ -26,7 +26,7 @@
 | stat `Aktif ajan` | `Ofis` | `Ajanlarınızın canlı çalışma görünümü; görevi buradaki sohbetten yazın` | `Ofis` |
 | stat `Çalışan görev` | `Görevler` | `Görev kuyruğu, ilerleme ve sonuçlar` | `Görevler` |
 | stat `Tamamlanan görev` | `Görevler` | `Görev kuyruğu, ilerleme ve sonuçlar` | `Görevler` |
-| stat `Bekleyen onay` | `Onaylar` | `Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri` | `Onaylar` |
+| stat `Bekleyen onay` | `Onaylar` | `Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler` | `Onaylar` |
 | stat `Bağlı sunucu` | `Sunucular` | `SSH ve VPS bağlantıları` | `Sunucular` |
 | `yönet` in panel `Ajanlar` | `Ajanlar` | as above | `Ajanlar` |
 | `yönet` in panel `Sunucular` | `Sunucular` | as above | `Sunucular` |

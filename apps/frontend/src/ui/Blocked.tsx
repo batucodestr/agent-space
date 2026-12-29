@@ -45,3 +45,10 @@ export function RetryTask({ t, done }: { t: { id: string; status: string }; done
   const run = () => { setState("busy"); post(`/api/tasks/${t.id}/retry`).then(() => { setState("sent"); setErr(null); done?.(); }).catch((e) => { setState(""); setErr(e.message); }); };
   return <><button style={{ ...btn, marginTop: 6, padding: "2px 9px", fontSize: 12, justifySelf: "start" }} disabled={state !== ""} onClick={run}>{state === "sent" ? "Yeniden kuyruğa alındı" : "Yeniden dene"}</button><Err e={err} /></>;
 }
+
+/** The agent finished, but something it asked for still waits for the user: "done" alone would be misleading. */
+export function WaitingNote({ t }: { t: { steps: { output: string }[] } }) {
+  const pending = useStore((s) => s.pendingApprovals); const setView = useStore((s) => s.setView);
+  const n = Object.keys(pending).filter((id) => t.steps.some((x) => x.output.includes(id))).length;
+  return n ? <button className="link" style={{ color: "var(--warn)", justifySelf: "start" }} onClick={() => setView("approvals")}>{n} isteği onayınızı bekliyor →</button> : null;
+}

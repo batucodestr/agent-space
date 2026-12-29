@@ -76,7 +76,7 @@
 ### TC-07: Known defects
 - **Three identical `Reddet` labels.** Command, file change and integration cards each render a button named exactly `Reddet`, with no `aria-label` or test id. Screen-reader users hear three identical "Reddet" buttons with no context, and automation must scope by DOM. Expected: distinct accessible names (e.g. `Komutu reddet`, `Dosya değişikliğini reddet`, `Entegrasyon işlemini reddet`). Mark **FAIL — known defect (three identical 'Reddet' labels)**.
 - **No confirmation on approve/reject.** Every action in TC-05 fired immediately with no dialog. Mark **FAIL — known defect (no confirm on approve/reject)**.
-- **Subtitle leaves out integration actions.** With an integration card listed and counted in the badge, the `.sub` reads `Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri`. Mark **FAIL — known defect (subtitle omits integration actions)**.
+- **Subtitle leaves out integration actions.** With an integration card listed and counted in the badge, the `.sub` reads `Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler`. Mark **FAIL — known defect (subtitle omits integration actions)**.
 - Observation, not a failure: the badge lags after in-page actions until the next WebSocket event (TC-05 step 4). Against a real backend the approve/reject emits an event, so it self-corrects.
 
 ## Assertions

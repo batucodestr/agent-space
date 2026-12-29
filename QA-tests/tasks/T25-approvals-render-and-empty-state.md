@@ -19,7 +19,7 @@
 
 ## Test data
 - `expectedTitle = "Onaylar"`
-- `expectedSub = "Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri"`
+- `expectedSub = "Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler"`
 - `expectedIntroStart = "Ajanlar riskli bir komut çalıştırmak, bir dosyayı değiştirmek ya da bir entegrasyon üzerinden dışarıya bir şey göndermek (Slack mesajı, GitHub issue…) istediğinde önce buraya düşer."`
 - `expectedIntroEnd = "Hiçbir şey siz onaylamadan çalışmaz. Komutu ve farkı okuyup onaylayın ya da reddedin."`
 - `expectedH2Empty = "Kararınızı bekleyenler (0)"`
@@ -66,10 +66,10 @@
 | Approve/reject buttons | look for them | not rendered while the inbox is empty |
 
 ### TC-06: Known defects
-- **Subtitle leaves out integration actions.** The topbar subtitle is `Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri`, but the page (intro, list, h2 count) and the sidebar badge also include integration actions (Slack/GitHub sends). Expected: the subtitle mentions integration actions too (e.g. `…komutlar, dosya değişiklikleri ve entegrasyon işlemleri`). Assert the current text equals `expectedSub` and mark **FAIL — known defect (subtitle omits integration actions)**.
+- **Subtitle leaves out integration actions.** The topbar subtitle is `Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler`, but the page (intro, list, h2 count) and the sidebar badge also include integration actions (Slack/GitHub sends). Expected: the subtitle mentions integration actions too (e.g. `…komutlar, dosya değişiklikleri ve entegrasyon işlemleri`). Assert the current text equals `expectedSub` and mark **FAIL — known defect (subtitle omits integration actions)**.
 
 ## Assertions
-- [ ] `h1` = `Onaylar`, `.sub` = `Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri`, chip `Canlı`.
+- [ ] `h1` = `Onaylar`, `.sub` = `Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler`, chip `Canlı`.
 - [ ] The sidebar `Onaylar` button is `nav-item active` with `aria-current="page"`.
 - [ ] Intro paragraph text matches the source exactly.
 - [ ] `h2` = `Kararınızı bekleyenler (0)` and `Bekleyen bir şey yok.` is visible.

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { api } from "../api";
 import { useStore } from "../store";
 import { Icon } from "./icons";
@@ -17,23 +17,27 @@ export function AutonomyCard() {
   const a = useStore((s) => s.autonomy); const [err, setErr] = useState<string | null>(null); const [busy, setBusy] = useState(false);
   useEffect(() => { if (!useStore.getState().autonomy) api<Autonomy>("/api/autonomy").then((autonomy) => useStore.setState({ autonomy })).catch((e) => setErr(e.message)); }, []);
   if (!a) return <div style={card}><b>Çalışma modu</b><Err e={err} /></div>;
-  const save = (v: Autonomy) => { setBusy(true); api<Autonomy>("/api/autonomy", { method: "PUT", body: JSON.stringify(v) }).then((autonomy) => { useStore.setState({ autonomy }); setErr(null); }).catch((e) => setErr(e.message)).finally(() => setBusy(false)); };
+  const save = (v: Autonomy) => { if (busy) return; setBusy(true); api<Autonomy>("/api/autonomy", { method: "PUT", body: JSON.stringify(v) }).then((autonomy) => { useStore.setState({ autonomy }); setErr(null); }).catch((e) => setErr(e.message)).finally(() => setBusy(false)); };
   const pick = (mode: Autonomy["mode"]) => {
     if (mode === a.mode) return;
     if (mode === "auto" && !confirm("Tam otomatik mod açılsın mı? Ajanlar izin verdiğiniz klasörlerdeki dosyaları size sormadan değiştirir ve komut çalıştırır. Aşağıda açık bıraktığınız korumalar yine onayınızı bekler.")) return;
     save({ ...a, mode });
   };
+  const arrows = (e: KeyboardEvent<HTMLDivElement>) => {  // a radio group is one tab stop; the arrows choose
+    if (!e.key.startsWith("Arrow")) return;
+    e.preventDefault(); const other = e.currentTarget.querySelector<HTMLElement>('[aria-checked="false"]'); other?.focus(); other?.click();
+  };
   return (
     <div style={{ ...card, display: "grid", gap: 12 }}>
       <b>Çalışma modu</b>
-      <div className="mode-grid" role="radiogroup" aria-label="Çalışma modu">
+      <div className="mode-grid" role="radiogroup" aria-label="Çalışma modu" onKeyDown={arrows}>
         {([["ask", "İzinli", "Riskli komutlar, dosya değişiklikleri ve dışarıya gönderimler sizin onayınızı bekler."],
            ["auto", "Tam otomatik", "Sohbete yazdığınız iş hemen başlar; ajanlar dosya yazar, komut çalıştırır, sonucu toplayıp size döner."]] as const).map(([m, t, d]) => (
-          <button key={m} role="radio" aria-checked={a.mode === m} disabled={busy} className={"mode" + (a.mode === m ? " on" : "")} onClick={() => pick(m)}>
+          <button key={m} role="radio" aria-checked={a.mode === m} tabIndex={a.mode === m ? 0 : -1} aria-disabled={busy} className={"mode" + (a.mode === m ? " on" : "")} onClick={() => pick(m)}>
             <Icon name={m === "ask" ? "shield" : "sparkle"} size={20} /><span><b>{t}</b><small>{d}</small></span>
           </button>))}
       </div>
-      <fieldset className="guards" disabled={busy}>
+      <fieldset className="guards" aria-busy={busy}>
         <legend>Tam otomatikte bile onayımı bekle</legend>
         {GUARDS.map(([k, t, d]) => (
           <label key={k}><input type="checkbox" checked={a.guards[k] ?? true} onChange={(e) => save({ ...a, guards: { ...a.guards, [k]: e.target.checked } })} /><span><b>{t}</b><small>{d}</small></span></label>))}

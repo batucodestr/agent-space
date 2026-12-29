@@ -27,6 +27,7 @@ Hata düzeltme ve iyileştirme sürümü.
 - Uygulama arka arkaya açılınca birden fazla sunucu başlıyor ve her seferinde yeni sekme açılıyordu; artık tek sunucu ve tek sekme.
 - Windows'ta arka plan komutları konsol penceresi açmaz.
 - Sunucu 8787 dışında bir portta elle başlatılınca canlı bağlantı kurulamıyordu.
+- Riskli komut denetimi aynı işin başka yazılışlarını da tanır (`/bin/rm`, `bash -c "rm …"`, `git -C klasör push`, `git restore`, `git stash drop`); ajanlar uygulamanın kendi erişim anahtarını onaysız okuyamaz.
 - Ofis sohbeti gelen sonucu görünür tutar; entegrasyon onayları doğru sayılır; İngilizce kalan görev durumları Türkçeleşti.
 
 **Kaldırıldı**

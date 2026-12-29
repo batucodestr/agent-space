@@ -78,7 +78,7 @@
 - **No confirmation on approve/reject.** Even after an error, retrying is one click with no confirm. Mark **FAIL — known defect (no confirm on approve/reject)**.
 - **Error not tied to its card.** The banner sits under the `h2` and does not say which card failed. With three `Reddet` buttons (identical labels), the user cannot tell which item the error refers to. Mark **FAIL — known defect (three identical 'Reddet' labels)** as a contributing factor. Record the rest as an observation.
 - **Offline backend.** Make the write stub `route.abort('failed')`. Click `Kabul et` on a re-seeded `chg1`. Assert a `⚠` banner with the browser's fetch error text (e.g. `Failed to fetch`) appears and the card remains.
-- **Subtitle.** In every state above, `.sub` reads `Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri` although an integration card was present. Mark **FAIL — known defect (subtitle omits integration actions)**.
+- **Subtitle.** In every state above, `.sub` reads `Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler` although an integration card was present. Mark **FAIL — known defect (subtitle omits integration actions)**.
 
 ## Assertions
 - [ ] A failed POST shows `⚠ {backend detail}` (or `⚠ {statusText}` without JSON) and still refetches `/api/inbox`.

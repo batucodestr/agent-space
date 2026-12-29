@@ -5,6 +5,17 @@ import type { Agent, BusEvent } from "../types";
 export const ST_COLOR: Record<string, string> = { idle: "var(--info)", working: "var(--ok)", blocked: "var(--err)", offline: "var(--text-3)" };
 export const ST: Record<string, string> = { offline: "çevrimdışı", idle: "boşta", working: "çalışıyor", blocked: "engelli", waiting: "bekliyor" };
 export const TS: Record<string, string> = { done: "tamamlandı", failed: "başarısız", cancelled: "iptal edildi", running: "çalışıyor", queued: "kuyrukta" };
+/** Why a command was held (backend/app/execution.py words them in English, because the agent reads them too). */
+const REASONS: Record<string, string> = {
+  "deletes files/directories": "dosya ya da klasör siler", "recursive permission change": "izinleri toplu değiştirir", "privilege escalation": "yönetici yetkisi ister",
+  "installs/removes system packages": "sistem paketi kurar ya da kaldırır", "global package install": "genel paket kurar", "service/system configuration": "sistem servislerini değiştirir",
+  "restarts the machine": "bilgisayarı kapatır ya da yeniden başlatır", "disk-level operation": "diske doğrudan yazar", "destructive database operation": "veritabanından siler",
+  "destructive git operation": "git değişikliklerini geri alınamaz biçimde siler", "container/cluster change": "konteyner ya da küme değiştirir", "pipes remote content into a shell": "internetten indirdiğini çalıştırır",
+  "dynamic command construction": "içinde başka bir komut üretir", "kills processes": "çalışan programları kapatır", "deployment/infrastructure change": "dağıtım ya da altyapı değişikliği yapar",
+  "touches system config or credentials": "sistem ayarlarına ya da kimlik bilgilerine dokunur", "publishes to a remote repository": "uzak depoya gönderir", "publishes a package or image": "paket ya da imaj yayınlar",
+  "publishes to a hosting service": "barındırma servisinde yayınlar", "sends data to another machine": "başka bir bilgisayara veri gönderir", "may use a paid cloud service": "ücretli bulut hizmeti kullanabilir", "may cost money": "ücret doğurabilir",
+};
+export const reasonText = (r: string) => REASONS[r] ?? r;
 /** Human-readable line for a bus event. Only describes what the event really carries. */
 export function describe(ev: BusEvent, agents: Record<string, Agent>): { text: string; tone: "ok" | "warn" | "err" | "info" | "dim" } | null {
   const who = ev.agent_id ? agentNameById(agents, ev.agent_id) : null; const p = ev.payload ?? {};

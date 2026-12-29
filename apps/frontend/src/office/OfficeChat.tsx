@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { api, post } from "../api";
 import { useStore } from "../store";
-import { RetryTask } from "../ui/Blocked";
+import { RetryTask, WaitingNote } from "../ui/Blocked";
 import { Icon } from "../ui/icons";
 
 type Plan = {
@@ -42,6 +42,7 @@ function TaskCard({ taskId }: { taskId: string }) {
     api<any[]>(`/api/tasks?parent_id=${taskId}`).then(setSubs).catch(() => {});
   }, [taskId, last]);
   const final = subs.find((s) => s.created_by === "system" && s.status === "done"); // auto mode: the team's results put together
+  const team = subs.filter((s) => s.created_by !== "system");
   if (err) return <div className="chat-msg err">Görev okunamadı: {err}</div>;
   if (!t) return <div className="chat-msg">Görev yükleniyor…</div>;
   return (
@@ -49,15 +50,16 @@ function TaskCard({ taskId }: { taskId: string }) {
       <div className="row"><span className="who"><Icon name="bot" size={14} /> {agentNameById(agents, t.agent_id)}</span><span className={"st st-" + t.status}>{STATUS_TR[t.status] ?? t.status}</span></div>
       <b className="ttl">{t.title ?? t.prompt.slice(0, 60)}</b>
       <div className="sub">{t.steps.length} araç çağrısı{t.status === "queued" ? " · ajan boşta olup çalışma ortamı doğrulanınca başlar" : ""}</div>
-      {subs.length > 0 && (
+      {team.length > 0 && (
         <div className="subtasks">
           <div className="sub faint">Orkestratörün dağıttığı alt görevler</div>
-          {subs.map((s) => <div key={s.id} className="subtask"><span className={"st-dot st-" + s.status} />{agentNameById(agents, s.agent_id)}<span className="grow">{s.title}</span><span className="faint">{STATUS_TR[s.status] ?? s.status}</span></div>)}
+          {team.map((s) => <div key={s.id} className="subtask"><span className={"st-dot st-" + s.status} />{agentNameById(agents, s.agent_id)}<span className="grow">{s.title}</span><span className="faint">{STATUS_TR[s.status] ?? s.status}</span></div>)}
         </div>
       )}
       <UsageLine usage={t.usage} />
       {(final ?? t).result && <pre className="res">{(final ?? t).result}</pre>}
       {t.error && <div className="res errtxt">{t.status === "queued" ? "Bekliyor: " : ""}{t.error}</div>}
+      <WaitingNote t={{ steps: [t, ...subs].flatMap((x) => x.steps) }} />
       <RetryTask t={t} />
       <button className="link" onClick={() => setView("tasks")}>Görevler ekranında aç →</button>
     </div>

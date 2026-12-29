@@ -79,7 +79,7 @@
 ### TC-06: Known defects
 - **No confirmation on approve/reject.** `Onayla ve gönder` sends a message or issue to an external system (Slack/GitHub) in a single click, and the send cannot be recalled. Expected: a confirm step. Mark **FAIL — known defect (no confirm on approve/reject)**.
 - **No in-flight or disabled state.** Re-seed `intSlack`, refetch, then `dblclick()` `Onayla ve gönder`. If ≥ 2 `POST …/qa-int-1/approve` requests are recorded, mark **FAIL — known defect (double submit, no disabled state)**. A duplicate external message is possible.
-- **Subtitle leaves out integration actions.** While integration cards are listed, the topbar `.sub` still reads `Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri`, with no mention of integration actions. Mark **FAIL — known defect (subtitle omits integration actions)**.
+- **Subtitle leaves out integration actions.** While integration cards are listed, the topbar `.sub` still reads `Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler`, with no mention of integration actions. Mark **FAIL — known defect (subtitle omits integration actions)**.
 - **Ambiguous `Reddet` label.** This button shares the name `Reddet` with the command and file change reject buttons (no `aria-label` or test id). Mark **FAIL — known defect (three identical 'Reddet' labels)**.
 
 ## Assertions

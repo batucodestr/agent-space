@@ -300,8 +300,9 @@ class Runner:
     def __init__(self, svc) -> None:
         self.svc = svc
         self.jobs: dict[str, asyncio.Task] = {}
-        # agents that should be working but are not: agent id -> dict(tries, next): when to look at them again by ourselves
+        # agents that should be working but are not: agent id -> dict(next): when to look at them again by ourselves
         self.block: dict[str, dict] = {}
+        self._tries: dict[str, int] = {}  # agent id -> how often it was blocked since a task last succeeded or the user stepped in
         self._pause: dict[str, float] = {}  # agent id -> no new task before this time (its provider is having an outage)
         self._rounds: dict[str, int] = {}  # task id -> how often it went back to the queue because of an outage
         self._streak: dict[str, int] = {}  # agent id -> tasks failed in a row
@@ -313,7 +314,7 @@ class Runner:
                 if a:
                     a.provider, a.model = r.config.get("provider_ref") or r.provider, r.config.get("model")
                     if r.verified or r.last_error:  # it was in use before the restart: bring it back (see recover); saved but never checked: the user decides
-                        self.block[a.id] = dict(tries=0, next=0.0)
+                        self.block[a.id] = dict(next=0.0)
             s.commit()
 
     # ------------------------------------------------------------ configuration
@@ -388,13 +389,14 @@ class Runner:
 
     # ------------------------------------------------------------ checking, blocking and recovering
     def _forget(self, agent_id: str) -> None:
-        for d in (self.block, self._pause, self._streak):
+        for d in (self.block, self._tries, self._pause, self._streak):
             d.pop(agent_id, None)
 
     def _block(self, agent_id: str, kind: str, reason: str, status: str = "blocked") -> None:
         """The agent cannot work until something changes. Say why, and schedule our own next look (longer pauses each time)."""
-        tries = self.block.get(agent_id, {}).get("tries", 0)
-        self.block[agent_id] = dict(tries=tries + 1, next=time.time() + RECOVERY_DELAYS[min(tries, len(RECOVERY_DELAYS) - 1)])
+        tries = self._tries.get(agent_id, 0)
+        self._tries[agent_id] = tries + 1
+        self.block[agent_id] = dict(next=time.time() + RECOVERY_DELAYS[min(tries, len(RECOVERY_DELAYS) - 1)])
         self.svc.registry.set_status(agent_id, status, None, "runtime", kind, reason[:400])
 
     async def verify(self, agent_id: str, actor: str = "user") -> dict:
@@ -421,10 +423,12 @@ class Runner:
         if agent_id in self.jobs:
             pass  # it is working right now: the task itself will tell
         elif fail is None or (fail.kind == "transient" and a.status in ("idle", "blocked")):
-            if fail is None:
+            self.block.pop(agent_id, None)
+            if fail is None and actor == "user":
                 self._forget(agent_id)
+            elif fail is None:  # the free check cannot see missing credit or a wrong model: keep the growing pauses until a task really succeeds
+                self._pause.pop(agent_id, None)
             else:
-                self.block.pop(agent_id, None)
                 self._pause[agent_id] = time.time() + REQUEUE_DELAYS[0]
             if a.status != "idle":
                 self.svc.registry.set_status(agent_id, "idle", None, "runtime")
@@ -467,6 +471,8 @@ class Runner:
         """The user just fixed or tested this provider's key: do not make its agents wait for the next look."""
         with Session(self.svc.engine) as s:
             ids = {r.agent_id for r in s.scalars(select(AgentRuntimeRow)) if (r.config or {}).get("provider_ref") == provider_id}
+        for x in ids:
+            self._tries.pop(x, None)
         return await self.recover(ids)
 
     async def recovery_loop(self) -> None:
@@ -601,6 +607,7 @@ class Runner:
                 r.status, r.error, r.finished = "failed", str(e), time.time()
                 s.commit()
             self.svc.bus.publish(Event(type="task.completed", agent_id=agent_id, source="runtime", payload=dict(task_id=tid, status="failed", error=str(e))))
+            self._report_back(tid)
             return True
         with Session(self.svc.engine) as s:
             r = s.get(TaskRow, tid)
@@ -857,6 +864,7 @@ class Runner:
                 s.commit()
             self.svc.bus.publish(Event(type="task.completed", agent_id=t["agent_id"], source="runtime", payload=dict(task_id=tid, status="cancelled", error=None)))
             self.svc.audit.record("user", "task.cancel", tid)
+            self._report_back(tid)
             return True
         if not t or t["status"] != "running":
             return False

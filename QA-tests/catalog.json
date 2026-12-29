@@ -1,6 +1,6 @@
 {
  "version": 3,
- "generatedAt": "2026-12-23T15:23:03+00:00",
+ "generatedAt": "2026-12-29T13:30:00+00:00",
  "framework": "vite-react-spa (views via zustand store, no URL router; auto-detection said 'plain')",
  "devUrl": "http://localhost:8799/",
  "stack": {
@@ -139,7 +139,9 @@
     "T15-agents-new-agent-validation",
     "T16-agents-permission-level",
     "T17-agents-ai-model-and-runtime",
-    "T18-agents-run-task-and-task-list"
+    "T18-agents-run-task-and-task-list",
+    "T95-agents-blocked-reason-and-recovery",
+    "T97-agents-bulk-model-and-logos"
    ],
    "fingerprint": "c2072e70d8e07a2d845a04d5126ddcce9393b00f53e6408e8912fe56d0c594dc"
   },
@@ -404,7 +406,8 @@
     "T81-settings-provider-key-form-validation",
     "T82-settings-provider-key-lifecycle-mocked",
     "T83-settings-allowed-folders",
-    "T84-settings-security-vault-audit"
+    "T84-settings-security-vault-audit",
+    "T96-settings-working-mode"
    ],
    "fingerprint": "1a52faae906d22e638a92fdd0e67fdde4d72f794dfa673398c747f356ee0ca3f"
   },

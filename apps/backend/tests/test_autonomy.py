@@ -39,13 +39,18 @@ def test_default_is_ask_and_changes_are_audited_and_kept(env):
     ("rm -rf build", "delete"), ("git push origin main", "publish"), ("npm publish", "publish"), ("docker push me/app", "publish"), ("gh release create v1", "publish"),
     ("curl -X POST https://x.test -d @a", "publish"), ("aws ec2 run-instances", "paid"), ("brew install jq", "system"), ("sudo ls", "credentials"), ("cat .env", "credentials"),
     ("python -c 'import shutil; shutil.rmtree(\"x\")'", "delete"),
+    # other spellings of the same thing
+    ("/bin/rm -rf build", "delete"), ('bash -c "rm -rf build"', "delete"), ("ls | xargs rm", "delete"), ("git -C repo reset --hard", "delete"), ("git -c a.b=c clean -xfd", "delete"),
+    ("git restore .", "delete"), ("git checkout -- a.py", "delete"), ("git checkout .", "delete"), ("git stash drop", "delete"), ("git push origin +main", "delete"),
+    ("git -C repo push", "publish"), ("git --no-pager -C repo push", "publish"),
+    ("cat ~/.agent-space/token", "credentials"),  # with it an agent could switch its own guards off
 ])
 def test_risk_kinds(cmd, kind):
     assert kind in {k for _, k in risks(cmd, agent=True)}
 
 
 def test_ordinary_commands_are_not_risky():
-    for cmd in ("ls -la", "python main.py", "npm test", "git status", "git commit -m x", "curl https://example.com", "pytest -q", "mkdir out"):
+    for cmd in ("ls -la", "python main.py", "npm test", "git status", "git commit -m x", "curl https://example.com", "pytest -q", "mkdir out", "git checkout -b new", "git checkout main", "git -C repo status", "git log -p", "docker run --rm x", "echo farm x", "curl -fsSL https://example.com"):
         assert risks(cmd, agent=True) == [], cmd
     assert classify("git push origin main") == []  # a person typing it in the terminal is not asked, as before
 
@@ -157,6 +162,18 @@ def test_chat_in_auto_mode_runs_the_whole_chain_and_returns_one_result(env, llm)
     assert "CANNOT WORK" in boss.requests[0]["body"]["messages"][0]["content"]
     assert "Yazdım, çıktı 2." in boss.requests[-1]["body"]["messages"][1]["content"]
     assert len([t for t in tasks(env, parent_id=root)]) == 2 and {agent(env, a)["status"] for a in ("ceo", "developer")} == {"idle"}
+
+
+def test_cancelling_the_last_open_subtask_still_brings_the_result(env, llm):
+    pid, boss, dev = team(env, llm, [oa_tool("delegate_task", dict(agent_id="developer", prompt="x")), oa_text("Dağıttım."), oa_text("Geliştirici yapamadı.")], [])
+    dev.status = 401  # the sub-task waits for a key that never comes
+    auto(env)
+    root = queue(env, pid, "yap", "ceo")
+    sub = wait_for(lambda: [t for t in tasks(env, parent_id=root) if t["status"] == "queued" and t["error"]])[0]
+    wait_for(lambda: task(env, root)["status"] == "done")
+    assert env.c.post(f"/api/tasks/{sub['id']}/cancel").status_code == 200
+    final = wait_for(lambda: [t for t in tasks(env, parent_id=root) if t["created_by"] == "system" and t["status"] == "done"])[0]
+    assert final["result"] == "Geliştirici yapamadı." and "cancelled" in boss.requests[-1]["body"]["messages"][1]["content"]
 
 
 def test_chat_in_ask_mode_only_plans(env, llm):

@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import { api, post } from "../api";
 import { useStore } from "../store";
+import { reasonText } from "./describe";
+import { agentNameById } from "./names";
 import { Diff, Err, Intro, btn, card, danger, mono, page } from "./kit";
 
 export default function Approvals() {
-  const last = useStore((s) => s.events[0]?.id);
+  const last = useStore((s) => s.events[0]?.id); const agents = useStore((s) => s.agents);
   const [box, setBox] = useState<{ commands: any[]; changes: any[]; integrations?: any[] }>({ commands: [], changes: [], integrations: [] }); const [err, setErr] = useState<string | null>(null);
   const load = () => api("/api/inbox").then(setBox).catch((e) => setErr(e.message));
   useEffect(() => { load(); }, [last]);
   const act = (p: string) => post(p).then(() => { setErr(null); load(); }).catch((e) => { setErr(e.message); load(); });
-  const who = (a: string) => (a === "user" ? "siz" : a.replace("agent:", ""));
+  const who = (a: string) => (a === "user" ? "siz" : agentNameById(agents, a.replace("agent:", "")));
   return (
     <div style={page}>
       <Intro>Ajanlar riskli bir komut çalıştırmak, bir dosyayı değiştirmek ya da bir entegrasyon üzerinden dışarıya bir şey göndermek (Slack mesajı, GitHub issue…) istediğinde önce buraya düşer. İzinli modda hiçbir şey siz onaylamadan çalışmaz; tam otomatik modda yalnızca Ayarlar'da korumalı bıraktığınız işlemler buraya gelir. Komutu ve farkı okuyup onaylayın ya da reddedin.</Intro>
@@ -25,7 +27,7 @@ export default function Approvals() {
       {box.commands.length + box.changes.length + (box.integrations?.length ?? 0) === 0 && <div style={{ color: "var(--text-3)" }}>Bekleyen bir şey yok.</div>}
       {box.commands.map((a) => (
         <div key={a.id} style={{ ...card, borderColor: "var(--warn-border)" }}>
-          <b>Komut</b> <span style={{ color: "var(--text-2)", fontSize: 12 }}>isteyen: {who(a.actor)}{a.kind.startsWith("remote:") ? ` · sunucu ${a.kind.slice(7)}` : ""} · işaretlenme nedeni: {a.reasons.join(", ")}</span>
+          <b>Komut</b> <span style={{ color: "var(--text-2)", fontSize: 12 }}>isteyen: {who(a.actor)}{a.kind.startsWith("remote:") ? ` · sunucu ${a.kind.slice(7)}` : ""} · işaretlenme nedeni: {a.reasons.map(reasonText).join(", ")}</span>
           <div style={{ ...mono, margin: "6px 0" }}>{a.cwd} $ {a.command}</div>
           <div style={{ display: "flex", gap: 8 }}><button style={btn} onClick={() => act(`/api/approvals/${a.id}/approve`)}>Onayla ve çalıştır</button><button style={danger} onClick={() => act(`/api/approvals/${a.id}/reject`)}>Reddet</button></div>
         </div>

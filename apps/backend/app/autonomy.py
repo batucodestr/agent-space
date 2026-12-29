@@ -59,6 +59,6 @@ class Autonomy:
         self._state = new
         if new != before:
             from .events import Event
-            self.svc.audit.record("user", "autonomy.change", mode, detail={"before": before, "after": new})
+            self.svc.audit.record("user", "autonomy.change", mode + "".join(f" -{g}" for g in GUARDS if not new["guards"][g]), detail={"before": before, "after": new})
             self.svc.bus.publish(Event(type="autonomy.changed", source="user", payload=new))
         return self.get()

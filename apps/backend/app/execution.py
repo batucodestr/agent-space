@@ -20,9 +20,10 @@ from .core import EXECUTE
 from .db import ApprovalRow
 from .events import Event
 
+_GIT = r"\bgit\s+(?:-\S+\s+(?:[^-\s]\S*\s+)??)*"  # options may stand before the verb: git -C repo push
 # (pattern, reason shown to the user, kind: see autonomy.py)
 DANGEROUS: list[tuple[str, str, str]] = [
-    (r"(^|[\s;&|(`])rm\s", "deletes files/directories", "delete"), (r"\brmdir\b|\bunlink\b|\bshred\b", "deletes files/directories", "delete"),
+    (r"(^|[^\w.-])rm(\s|$)", "deletes files/directories", "delete"), (r"\brmdir\b|\bunlink\b|\bshred\b", "deletes files/directories", "delete"),
     (r"\bfind\b.*(-delete|-exec\s+rm)", "deletes files/directories", "delete"),
     (r"\bchmod\b.*\s-\w*R|\bchown\b.*\s-\w*R|\bchmod\s+-R|\bchown\s+-R", "recursive permission change", "system"),
     (r"\bsudo\b|\bsu\s|\bdoas\b", "privilege escalation", "credentials"),
@@ -31,17 +32,18 @@ DANGEROUS: list[tuple[str, str, str]] = [
     (r"\b(systemctl|service|launchctl|initctl)\b", "service/system configuration", "system"), (r"\b(shutdown|reboot|halt|poweroff)\b", "restarts the machine", "system"),
     (r"\bmkfs|\bdd\s+if=|>\s*/dev/(sd|nvme|disk)|\bfdisk\b|\bdiskutil\b", "disk-level operation", "delete"),
     (r"\bdrop\s+(database|table|schema)\b|\btruncate\s+table\b|\bdelete\s+from\b|\bdropdb\b", "destructive database operation", "delete"),
-    (r"\bgit\s+push\b.*(--force|-f\b|--delete)|\bgit\s+reset\s+--hard|\bgit\s+clean\s+-\w*f|\bgit\s+branch\s+-D", "destructive git operation", "delete"),
+    (_GIT + r"(push\b.*(--force|-f\b|--delete|\s\+\S)|reset\s.*--hard|clean\s.*-\w*f|branch\s+-D|restore\b|checkout\s+(.*\s)?(--\s|\.(\s|$)|-f\b)|stash\s+(drop|clear))",
+     "destructive git operation", "delete"),
     (r"\bdocker\s+(rm|rmi|kill|stop|system\s+prune|volume\s+rm|compose\s+down)|\bkubectl\s+(delete|apply|scale|rollout)", "container/cluster change", "delete"),
     (r"\b(curl|wget)\b.*\|\s*(sh|bash|zsh|python3?)\b", "pipes remote content into a shell", "system"),
     (r"\beval\b|\$\(|`|\bexec\s", "dynamic command construction", "system"), (r"\b(pkill|killall|kill\s+-9)\b", "kills processes", "system"),
     (r"\bterraform\s+(apply|destroy)|\bdeploy\b|\bansible-playbook\b", "deployment/infrastructure change", "publish"),
-    (r"/etc/|~/\.ssh|\.ssh/|/\.aws|id_rsa|\.env\b", "touches system config or credentials", "credentials"),
+    (r"/etc/|~/\.ssh|\.ssh/|/\.aws|\.agent-space\b|id_rsa|\.env\b", "touches system config or credentials", "credentials"),
 ]
 # Asked for agents only: people type these in the terminal themselves.
 AGENT_DANGEROUS: list[tuple[str, str, str]] = [
     (r"(^|[\s;&|(])(del|erase|rd)\s|\bremove-item\b|\bfs\.rm|\brmtree\b|\bos\.(remove|unlink)\b|\btruncate\s+-s", "deletes files/directories", "delete"),
-    (r"\bgit\s+push\b|\bgh\s+(release|pr|issue|repo|gist|workflow)\s+(create|edit|merge|delete|run|comment|close)", "publishes to a remote repository", "publish"),
+    (_GIT + r"push\b|\bgh\s+(release|pr|issue|repo|gist|workflow)\s+(create|edit|merge|delete|run|comment|close)", "publishes to a remote repository", "publish"),
     (r"\b(npm|pnpm|yarn|cargo|poetry|uv|gem)\s+(publish|push)\b|\btwine\s+upload\b|\bdocker\s+push\b", "publishes a package or image", "publish"),
     (r"\b(vercel|netlify|firebase|wrangler|flyctl|fly|heroku|surge)\b", "publishes to a hosting service", "publish"),
     (r"\bcurl\b.*\s(-X\s*(POST|PUT|PATCH|DELETE)|--request|-d\b|--data|-F\b|--form|-T\b|--upload-file|--json)|\bwget\b.*--(post|method)|\b(scp|rsync|sftp)\b.*\S:",

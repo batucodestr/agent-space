@@ -14,7 +14,7 @@ Raw page analysis from /qa-my-app:init (machine-specific values replaced by plac
   "apps/frontend/src/store.ts (events[0].id drives reload)",
   "apps/frontend/src/api.ts (X-Agent-Space-Token header, 401 clears token and reloads)"
  ],
- "title": "Agent Space (document title). Topbar h1 'Onaylar', sub 'Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri'",
+ "title": "Agent Space (document title). Topbar h1 'Onaylar', sub 'Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler'",
  "requiresAuth": true,
  "authFailed": false,
  "authNotes": "Open devUrl + '#token=<token>'. takeTokenFromFragment() moves it to sessionStorage key 'as_token' and strips the hash (observed: location.hash empty afterwards). The app lands on the Office view. There is no URL routing; the view lives in zustand state 'view' ('approvals'). In DEV builds window.__store is exposed and __store.getState().setView('approvals') works too. Without a token the TokenGate renders (password input + unlock button).",
@@ -22,7 +22,7 @@ Raw page analysis from /qa-my-app:init (machine-specific values replaced by plac
  "analyzedAsRole": "token-holder (single-user app)",
  "observedVsSource": {
   "observed": [
-   "Header h1 'Onaylar', subtitle 'Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri', status chip 'Canlı'",
+   "Header h1 'Onaylar', subtitle 'Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler', status chip 'Canlı'",
    "Sidebar button 'Onaylar' is active (class 'nav-item active', aria-current='page')",
    "Intro paragraph (p.intro) starting 'Ajanlar riskli bir komut çalıştırmak, bir dosyayı değiştirmek ya da bir entegrasyon üzerinden...'",
    "h2 'Kararınızı bekleyenler (0)'",

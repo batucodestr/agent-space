@@ -134,6 +134,7 @@ def main() -> None:
                 open_ui(port)
             return
         fail(f"127.0.0.1:{port} başka bir program tarafından kullanılıyor. O programı kapatın ya da AGENT_SPACE_PORT ile başka bir port seçin.")
+    (home_dir() / "desktop.opened").unlink(missing_ok=True)  # a fresh start always shows its page, even right after a quit
     if not (Path(os.environ["AGENT_SPACE_STATIC"]) / "index.html").is_file():
         fail("Paket bozuk: arayüz dosyaları bulunamadı. Uygulamayı yeniden indirin.")
 

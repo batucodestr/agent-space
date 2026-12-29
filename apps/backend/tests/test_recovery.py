@@ -131,6 +131,26 @@ def test_blocked_agent_recovers_by_itself(env, llm):
     wait_for(lambda: task(env, tid)["status"] == "done")
 
 
+def test_automatic_looks_get_rarer_when_the_free_check_cannot_see_the_problem(env, llm):
+    """Without credit the model list still answers: the agent must not be opened and blocked again every 30 seconds."""
+    s = llm(status=402, script=[oa_text("paid")])
+    pid = setup_project(env)
+    configure(env, s)
+    tid = queue(env, pid)
+    pauses = []
+    for n in range(1, 4):
+        wait_for(lambda: agent(env, "developer")["status"] == "blocked" and len(s.requests) == n)
+        pauses.append(round(env.svc.runner.block["developer"]["next"] - time.time(), -1))
+        env.svc.runner.block["developer"]["next"] = 0
+        env.c.portal.call(env.svc.runner.recover)
+    assert pauses == [30, 60, 300]
+    wait_for(lambda: agent(env, "developer")["status"] == "blocked" and len(s.requests) == 4)
+    s.status = 200
+    env.c.post("/api/agents/developer/unblock")
+    wait_for(lambda: task(env, tid)["status"] == "done")
+    assert "developer" not in env.svc.runner._tries  # it works again: start from the short pauses next time
+
+
 def test_new_task_gives_a_blocked_agent_another_try(env, llm):
     s = llm(script=[oa_text("one"), oa_text("two")])
     pid = setup_project(env)
