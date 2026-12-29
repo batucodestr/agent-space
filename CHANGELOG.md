@@ -26,6 +26,7 @@ Hata düzeltme ve iyileştirme sürümü.
 **Hatalar**
 - Uygulama arka arkaya açılınca birden fazla sunucu başlıyor ve her seferinde yeni sekme açılıyordu; artık tek sunucu ve tek sekme.
 - Windows'ta arka plan komutları konsol penceresi açmaz.
+- Kaynaktan çalıştırırken `scripts/start.sh` güncellemeden sonra eski arayüzü açıyordu; artık kaynak değiştiyse yeniden derler.
 - Sunucu 8787 dışında bir portta elle başlatılınca canlı bağlantı kurulamıyordu.
 - Riskli komut denetimi aynı işin başka yazılışlarını da tanır (`/bin/rm`, `bash -c "rm …"`, `git -C klasör push`, `git restore`, `git stash drop`); ajanlar uygulamanın kendi erişim anahtarını onaysız okuyamaz.
 - Sağlayıcı hataları ve onay nedenleri Türkçe açıklanır; güncellemeden sonra açık kalan eski sekme boş sayfa yerine yeni sürümü yükler.
