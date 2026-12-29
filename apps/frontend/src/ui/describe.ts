@@ -1,8 +1,10 @@
 import { agentNameById } from "./names";
 import type { Agent, BusEvent } from "../types";
 
+/** One colour per status on every screen (the office canvas uses its own brighter pixels). */
+export const ST_COLOR: Record<string, string> = { idle: "var(--info)", working: "var(--ok)", blocked: "var(--err)", offline: "var(--text-3)" };
 export const ST: Record<string, string> = { offline: "çevrimdışı", idle: "boşta", working: "çalışıyor", blocked: "engelli", waiting: "bekliyor" };
-const TS: Record<string, string> = { done: "tamamlandı", failed: "başarısız", cancelled: "iptal edildi", running: "çalışıyor", queued: "kuyrukta" };
+export const TS: Record<string, string> = { done: "tamamlandı", failed: "başarısız", cancelled: "iptal edildi", running: "çalışıyor", queued: "kuyrukta" };
 /** Human-readable line for a bus event. Only describes what the event really carries. */
 export function describe(ev: BusEvent, agents: Record<string, Agent>): { text: string; tone: "ok" | "warn" | "err" | "info" | "dim" } | null {
   const who = ev.agent_id ? agentNameById(agents, ev.agent_id) : null; const p = ev.payload ?? {};
@@ -11,11 +13,12 @@ export function describe(ev: BusEvent, agents: Record<string, Agent>): { text: s
     case "agent.created": return { text: `Ajan oluşturuldu: ${p.name ?? p.id}`, tone: "ok" };
     case "agent.message": return { text: `${agentNameById(agents, p.from) ?? "siz"} → ${agentNameById(agents, p.to)}: mesaj`, tone: "info" };
     case "tool.executed": return { text: `${who ?? "Ajan"} şunu çalıştırdı: ${p.tool}${p.ok ? "" : " (başarısız)"}`, tone: p.ok ? "ok" : "err" };
+    case "task.progress": return p.retry ? { text: `${who}: sağlayıcı yanıt vermedi, yeniden deneniyor (${p.retry.attempt}/${p.retry.of})`, tone: "warn" } : null;
+    case "autonomy.changed": return { text: `Çalışma modu: ${p.mode === "auto" ? "tam otomatik" : "izinli"}`, tone: "info" };
     case "approval.requested": return { text: `${who ?? "Bir ajan"} onayınızı bekliyor`, tone: "warn" };
     case "approval.resolved": return { text: `Onay ${p.approved === false || p.status === "rejected" ? "reddedildi" : "sonuçlandı"}`, tone: "dim" };
     case "task.created": return { text: `Görev kuyruğa alındı${p.title ? `: ${p.title}` : ""}`, tone: "info" };
     case "task.completed": return { text: `Görev ${TS[p.status] ?? p.status ?? "bitti"}${p.title ? `: ${p.title}` : ""}`, tone: p.status === "failed" ? "err" : "ok" };
-    case "file.changed": return { text: `Dosya değişikliği ${p.status ?? "önerildi"}${p.path ? `: ${String(p.path).split("/").pop()}` : ""}`, tone: "warn" };
     case "terminal.output": return p.done ? { text: `Komut bitti (çıkış kodu ${p.exit_code ?? "?"})`, tone: p.exit_code === 0 ? "ok" : "err" } : null;
     case "content.job": return { text: `İçerik işi ${p.status ?? "güncellendi"}${p.kind ? `: ${p.kind}` : ""}`, tone: p.status === "failed" ? "err" : "info" };
     case "content.asset": return { text: `İçerik varlığı ${p.status ?? "oluşturuldu"}`, tone: "info" };

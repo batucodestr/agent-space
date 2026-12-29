@@ -87,11 +87,10 @@ class Files:
             s.commit()
         if ask:  # a human reviews the diff first; in auto mode the change is applied and stays listed with its diff
             self.svc.audit.record(actor, "fs.propose", real, detail={"change": cid})
-            self.svc.bus.publish(Event(type="file.changed", source=actor, agent_id=actor[6:], payload={"path": str(real), "status": "pending", "change_id": cid}))
+            self.svc.bus.publish(Event(type="approval.requested", source=actor, agent_id=actor[6:], payload={"change_id": cid, "path": str(real)}))
             return dict(status="pending", change_id=cid, diff=diff)
         self._apply(real, content)
         self.svc.audit.record(actor, "fs.write", real, detail={"change": cid})
-        self.svc.bus.publish(Event(type="file.changed", source=actor, agent_id=actor[6:] if agent else None, payload={"path": str(real), "status": "applied", "change_id": cid}))
         return dict(status="applied", change_id=cid, sha=sha(content), diff=diff)
 
     @staticmethod
@@ -125,7 +124,7 @@ class Files:
             s.commit()
             out = _change(r)
         self.svc.audit.record("user", "fs.accept" if accept else "fs.reject", r.path, detail={"change": cid})
-        self.svc.bus.publish(Event(type="file.changed", payload={"path": r.path, "status": out["status"], "change_id": cid}))
+        self.svc.bus.publish(Event(type="approval.resolved", agent_id=out["actor"].partition(":")[2] or None, payload={"change_id": cid, "status": out["status"]}))
         return out
 
     def search(self, path: str, q: str, content: bool = False, actor: str = "user", limit: int = 200) -> list[dict]:

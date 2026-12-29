@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api, clearToken, post } from "../api";
 import { useStore } from "../store";
+import { Logo } from "./Logo";
+import { ModeChip } from "./Autonomy";
 import { Icon, type IconName } from "./icons";
 import { useT, type Key } from "../i18n";
 
@@ -25,7 +27,7 @@ export function Sidebar({ open, close }: { open: boolean; close: () => void }) {
     <>
       <div className={"scrim" + (open ? " open" : "")} onClick={close} />
       <nav className={"sidebar" + (open ? " open" : "")} aria-label={t("nav.menu")}>
-        <div className="brand"><span className="brand-mark"><Icon name="box" size={16} /></span>Agent Space</div>
+        <div className="brand"><Logo size={34} /><span>Agent Space<small>AI ajan ofisi</small></span></div>
         {NAV.map((g) => (
           <div key={g.group}>
             <div className="nav-group">{t(g.group)}</div>
@@ -54,6 +56,7 @@ export function Topbar({ openMenu }: { openMenu: () => void }) {
       <button className="menu-btn" onClick={openMenu} aria-label="Menüyü aç"><Icon name="menu" size={20} /></button>
       <div><h1>{t.label}</h1><div className="sub">{t.sub}</div></div>
       <span style={{ flex: 1 }} />
+      <ModeChip />
       <span className={"chip " + (connected ? "ok" : "err")}><span className={"dot " + (connected ? "ok" : "err")} />{connected ? "Canlı" : "Çevrimdışı"}</span>
     </header>
   );

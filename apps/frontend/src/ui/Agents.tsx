@@ -1,13 +1,15 @@
 import { agentName } from "./names";
 import { useEffect, useState } from "react";
 import { api, post } from "../api";
-import { useStore } from "../store";
-import { ST } from "./describe";
+import { reloadAgents, useStore } from "../store";
+import { ST, ST_COLOR, TS } from "./describe";
 import { DEPT_TR } from "../office/OfficeChat";
 import { UsageLine, useProviders } from "./AIProviders";
+import { BlockedNotice, RetryTask } from "./Blocked";
+import { ProviderLogo, runtimeName } from "./ProviderLogo";
+import { BulkAI } from "./BulkAI";
 import { Err, Intro, NoOpt, btn, card, danger, input, mono, page, tap } from "./kit";
 
-const stColor: Record<string, string> = { idle: "var(--ok)", working: "var(--info)", blocked: "var(--err)", offline: "var(--text-3)" };
 
 function Detail({ id }: { id: string }) {
   const a = useStore((s) => s.agents[id]) as any; const last = useStore((s) => s.events[0]?.id);
@@ -22,7 +24,7 @@ function Detail({ id }: { id: string }) {
   const saveAi = async () => {
     try {
       const r = await api(`/api/agents/${id}/ai`, { method: "PUT", body: JSON.stringify({ provider_id: ai.provider_id, model: ai.model, temperature: ai.temperature === "" ? null : +ai.temperature, max_tokens: ai.max_tokens === "" ? null : +ai.max_tokens, system_instructions: ai.system }) });
-      const v = await post(`/api/agents/${id}/runtime/check`); setRt(v); setErr(null);
+      const v = await post(`/api/agents/${id}/runtime/check`); setRt(v); setErr(null); await reloadAgents();
       setAiNote(v.verified ? "Kaydedildi ve sağlayıcıya gerçek bir istekle doğrulandı. Ajan hazır." : `Kaydedildi ama doğrulanamadı: ${v.last_error}`); void r;
     } catch (e: any) { fail(e); }
   };
@@ -33,19 +35,20 @@ function Detail({ id }: { id: string }) {
   const save = () => {
     const body: any = { provider: f.provider, model: f.model || undefined };
     if (f.provider === "cli") { if (f.preset) body.preset = f.preset; else body.argv = f.argv.trim().split(/\s+/).filter(Boolean); } else { body.base_url = f.base_url || undefined; if (f.api_key) body.api_key = f.api_key; }
-    api(`/api/agents/${id}/runtime`, { method: "PUT", body: JSON.stringify(body) }).then((r) => { setRt(r); setF({ ...f, api_key: "" }); setErr(null); }).catch(fail);
+    api(`/api/agents/${id}/runtime`, { method: "PUT", body: JSON.stringify(body) }).then((r) => { setRt(r); setF({ ...f, api_key: "" }); setErr(null); return reloadAgents(); }).catch(fail);
   };
   if (!a) return null;
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <div style={card}>
-        <b style={{ fontSize: 16 }}>{agentName(a)}</b> <span style={{ color: stColor[a.status] }}>● {ST[a.status] ?? a.status}</span>
+        <ProviderLogo id={a.provider} url={rt?.config?.base_url} size={22} /> <b style={{ fontSize: 16 }}>{agentName(a)}</b> <span style={{ color: ST_COLOR[a.status] }}>● {ST[a.status] ?? a.status}</span>
         {a.current_task && <div style={{ fontSize: 12, color: "var(--text-2)" }}>{a.current_task}</div>}
         <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 8, fontSize: 13 }}>Yetki seviyesi
           <select aria-label="Yetki seviyesi" style={input} value={a.permission_level} onChange={(e) => api(`/api/agents/${id}/permission`, { method: "PUT", body: JSON.stringify({ level: +e.target.value }) }).catch(fail)}>
             <option value={1}>1 okuma</option><option value={2}>2 yazma (öneri olarak)</option><option value={3}>3 çalıştırma</option></select>
           <span style={{ color: "var(--text-3)" }}>yönetici (4) seviyesi asla verilmez</span></div>
       </div>
+      <BlockedNotice a={a} />
       <div style={{ ...card, display: "grid", gap: 8 }}>
         <b>AI modeli (kendi sağlayıcı anahtarınızla)</b>
         <div style={{ fontSize: 12, color: "var(--text-2)" }}>
@@ -104,10 +107,11 @@ function Detail({ id }: { id: string }) {
       <b style={{ fontSize: 13 }}>Görevler</b>
       {tasks.map((t) => (
         <div key={t.id} style={card}>
-          <div style={{ cursor: "pointer" }} {...tap(() => setOpen(open === t.id ? null : t.id))} aria-expanded={open === t.id}><b style={{ color: t.status === "done" ? "var(--ok)" : t.status === "failed" ? "var(--err)" : "var(--info)" }}>{t.status}</b> · {t.prompt.slice(0, 90)} · {t.steps.length} araç çağrısı</div>
+          <div style={{ cursor: "pointer" }} {...tap(() => setOpen(open === t.id ? null : t.id))} aria-expanded={open === t.id}><b style={{ color: t.status === "done" ? "var(--ok)" : t.status === "failed" ? "var(--err)" : "var(--info)" }}>{TS[t.status] ?? t.status}</b> · {t.prompt.slice(0, 90)} · {t.steps.length} araç çağrısı</div>
           {open === t.id && <div style={{ ...mono, display: "grid", gap: 4, marginTop: 8 }}>
             {t.steps.map((s: any, i: number) => <div key={i} style={{ color: s.ok ? undefined : "var(--err)" }}>{s.ok ? "✔" : "✘"} {s.tool}({JSON.stringify(s.args)}) → {s.output.slice(0, 120)}</div>)}
             {t.result && <pre style={{ whiteSpace: "pre-wrap", margin: "6px 0 0" }}>{t.result}</pre>}{t.error && <div style={{ color: "var(--err)" }}>{t.error}</div>}</div>}
+          <RetryTask t={t} done={loadTasks} />
         </div>
       ))}
       {tasks.length === 0 && <div style={{ color: "var(--text-3)", fontSize: 12 }}>Henüz görev yok.</div>}
@@ -139,13 +143,14 @@ export default function Agents() {
   return (
     <div style={{ ...page, gap: 12 }}>
     <Intro>Ajanlar, görevleri yapan yapay zekâ çalışanlarınızdır. Her ajanın bir rolü, departmanı ve yetki seviyesi vardır. Bir ajanın görev alabilmesi için çalışma ortamının (hangi modeli/CLI'yı kullanacağı) ayarlanıp doğrulanması ve bir projeye atanması gerekir.</Intro>
+    <BulkAI />
     <div className="split-2" style={{ gap: 16, padding: 0, alignContent: "start" }}>
       <div style={{ display: "grid", gap: 6, alignContent: "start" }}>
         <NewAgent onCreated={setSel} />
         {Object.values(agents).map((a) => (
-          <div key={a.id} {...tap(() => setSel(a.id))} aria-pressed={sel === a.id} style={{ ...card, padding: 10, cursor: "pointer", borderColor: sel === a.id ? "var(--accent-border)" : "var(--border)" }}>
-            <span style={{ color: stColor[a.status] }}>●</span> <b>{agentName(a)}</b>
-            <div style={{ fontSize: 11, color: "var(--text-3)" }}>{ST[a.status] ?? a.status} · S{a.permission_level} · {a.provider === "unconfigured" ? "ayarlanmamış" : a.provider}</div>
+          <div key={a.id} {...tap(() => setSel(a.id))} aria-pressed={sel === a.id} style={{ ...card, padding: 10, cursor: "pointer", borderColor: sel === a.id ? "var(--accent)" : "transparent" }}>
+            <span style={{ color: ST_COLOR[a.status] }}>●</span> <b>{agentName(a)}</b><span style={{ float: "right" }}><ProviderLogo id={a.provider} size={18} /></span>
+            <div style={{ fontSize: 11, color: "var(--text-3)" }}>{ST[a.status] ?? a.status} · S{a.permission_level} · {runtimeName(a.provider)}{a.model ? ` · ${a.model}` : ""}</div>
           </div>
         ))}
       </div>

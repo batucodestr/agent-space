@@ -2,6 +2,36 @@
 
 Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
+## [1.5.0] - 2026-12-29
+Hata düzeltme ve iyileştirme sürümü.
+
+**Ajanlar artık boş yere "engelli" kalmıyor**
+- Geçici sağlayıcı hataları (429, 5xx, ağ ve zaman aşımı) artan bekleme süreleriyle kendiliğinden yeniden denenir ve ajanı engellemez.
+- Kalıcı hatalarda (geçersiz anahtar, biten kredi, bulunamayan model, eksik kurulum) ajan engellenir; Panel, Ajanlar ve ajan paneli nedeni ve çözümünü yazar.
+- **Yeniden dene / Aç** düğmesi ajanı tek tıkla açar; modeli yeniden kaydetmek gerekmez. Anahtar düzelince ajan kendiliğinden toparlanır, kuyruktaki görevler başlar.
+- Başarısız ya da iptal edilmiş görevler "Yeniden dene" ile yeniden kuyruğa alınır. Uygulama yeniden açılınca ajanlar kendiliğinden doğrulanır.
+
+**Çalışma modu (Ayarlar)**
+- **İzinli** (varsayılan): eskisi gibi, riskli her adım onayınızı bekler.
+- **Tam otomatik:** sohbete yazdığınız iş onay beklemeden orkestratöre, oradan ekibe gider; sonuçlar toplanıp tek yanıt olarak sohbete döner.
+- Silme, dışarıya yayınlama, ücretli işlemler ve sistem ayarları tam otomatikte de onay ister; her birini ayrı ayrı kapatabilirsiniz. Kimlik bilgisi dosyaları ve yönetici yetkisi isteyen komutlar her zaman onay ister. Mod değişiklikleri denetim kaydına yazılır.
+- Onayladığınız ya da reddettiğiniz komutun sonucu artık onu isteyen ajana iletilir. Modeli olmayan ajana iş devredilmez.
+
+**Yeni**
+- Ajanlar: **Modeli toplu uygula**, bir sağlayıcı ve modeli tüm ya da seçili ajanlara kaydedip doğrular; sonuç ajan başına gösterilir.
+- Sağlayıcı logoları (uygulamanın içinde gömülü) ve Agent Space logosu: kenar çubuğu, giriş ekranı, sekme simgesi, Windows, macOS ve Linux uygulama simgesi.
+- Ofis: temas gölgeleri, çalışan ajanların odası aydınlanır, engelli ajan kırmızı uyarı verir, ajandan ajana devredilen iş ışıklı bir paket olarak uçar. Hepsi gerçek veriden gelir; "hareketi azalt" açıkken sahne sabittir.
+- Paneller ve düğmeler daha derinlikli; durum renkleri bütün ekranlarda aynı.
+
+**Hatalar**
+- Uygulama arka arkaya açılınca birden fazla sunucu başlıyor ve her seferinde yeni sekme açılıyordu; artık tek sunucu ve tek sekme.
+- Windows'ta arka plan komutları konsol penceresi açmaz.
+- Sunucu 8787 dışında bir portta elle başlatılınca canlı bağlantı kurulamıyordu.
+- Ofis sohbeti gelen sonucu görünür tutar; entegrasyon onayları doğru sayılır; İngilizce kalan görev durumları Türkçeleşti.
+
+**Kaldırıldı**
+- "Dosya değişikliği" bildirimi (`file.changed` olayı ve etkinlik satırı). Ajanların önerdiği değişikliklerin onayı ve denetim kaydı aynen sürüyor.
+
 ## [1.4.0] - 2026-12-23
 Uçtan uca QA taramasında (16 ekran, gerçek tarayıcı) bulunan hatalar düzeltildi; `QA-tests/` altında 90 test görevlik bir QA kataloğu eklendi.
 

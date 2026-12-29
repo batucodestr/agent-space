@@ -512,11 +512,10 @@ class Remote:
             s.commit()
         if ask:
             self.svc.audit.record(actor, "ssh.fs.propose", f"{sid}:{real}", detail={"change": cid})
-            self.svc.bus.publish(Event(type="file.changed", source=actor, agent_id=actor[6:], payload=dict(path=real, server_id=sid, status="pending", change_id=cid)))
+            self.svc.bus.publish(Event(type="approval.requested", source=actor, agent_id=actor[6:], payload=dict(change_id=cid, path=real, server_id=sid)))
             return dict(status="pending", change_id=cid, diff=diff)
         await self._apply(sid, real, content)
         self.svc.audit.record(actor, "ssh.fs.write", f"{sid}:{real}", detail={"change": cid})
-        self.svc.bus.publish(Event(type="file.changed", source=actor, agent_id=actor[6:] if agent else None, payload=dict(path=real, server_id=sid, status="applied", change_id=cid)))
         return dict(status="applied", change_id=cid, sha=sha(content), diff=diff)
 
     async def resolve_change(self, cid: str, accept: bool) -> dict:
@@ -542,7 +541,7 @@ class Remote:
             s.commit()
             out = dict(id=r.id, ts=r.ts, path=r.path, actor=r.actor, status=r.status, diff=r.diff, before_sha=r.before_sha)
         self.svc.audit.record("user", "ssh.fs.accept" if accept else "ssh.fs.reject", f"{sid}:{real}", detail={"change": cid})
-        self.svc.bus.publish(Event(type="file.changed", payload=dict(path=real, server_id=sid, status=out["status"], change_id=cid)))
+        self.svc.bus.publish(Event(type="approval.resolved", agent_id=out["actor"].partition(":")[2] or None, payload=dict(change_id=cid, status=out["status"])))
         return out
 
     async def search(self, sid: str, path: str, q: str, actor: str = "user") -> list[dict]:

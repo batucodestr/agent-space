@@ -99,5 +99,5 @@ class AgentRegistry:
         a = self._agents[agent_id]
         a.status, a.current_task, a.block_kind, a.block_reason = status, task, block_kind, block_reason
         self.bus.publish(Event(type="agent.status", agent_id=agent_id, source=source,
-                               payload={"status": status, "task": task, "block_kind": block_kind, "block_reason": block_reason}))
+                               payload={"status": status, "task": task, "provider": a.provider, "model": a.model, "block_kind": block_kind, "block_reason": block_reason}))
         return a

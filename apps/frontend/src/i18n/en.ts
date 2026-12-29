@@ -9,7 +9,7 @@ export const en: Record<Key, string> = {
   "nav.dashboard": "Dashboard", "nav.dashboard.sub": "Summary of agents, tasks, approvals and system health",
   "nav.agents": "Agents", "nav.agents.sub": "Agent roles, runtimes and permission levels",
   "nav.tasks": "Tasks", "nav.tasks.sub": "Task queue, progress and results",
-  "nav.approvals": "Approvals", "nav.approvals.sub": "Commands and file changes waiting for your decision",
+  "nav.approvals": "Approvals", "nav.approvals.sub": "Commands, file changes and sends waiting for your decision",
   "nav.comms": "Messages", "nav.comms.sub": "Messages between you and the agents",
   "nav.content": "Content Studio", "nav.content.sub": "Script, image, voice and video production",
   "nav.projects": "Projects", "nav.projects.sub": "Projects and the agents assigned to them",

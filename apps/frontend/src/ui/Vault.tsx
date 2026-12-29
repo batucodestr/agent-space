@@ -14,7 +14,7 @@ export function VaultCard() {
   const act = (f: () => Promise<Info>) => { setBusy(true); f().then((r) => { setI(r); setErr(null); }).catch((e) => setErr(e.message)).finally(() => setBusy(false)); };
   if (!i) return <div style={card}><b>{t("vault.title")}</b><Err e={err} /></div>;
   return (
-    <div style={{ ...card, display: "grid", gap: 8 }}>
+    <div style={{ ...card, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 8, overflowWrap: "anywhere" }}>
       <b>{t("vault.title")}</b>
       <div style={{ fontSize: 12.5, color: "var(--text-2)" }}>{t("vault.intro")}</div>
       <div style={{ fontSize: 13 }}>{t("vault.current", { detail: i.detail })}</div>

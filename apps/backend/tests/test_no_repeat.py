@@ -108,3 +108,29 @@ def test_tool_versions_are_not_looked_up_on_every_page_load(monkeypatch):
     first = len(n)
     system.detect_tools()
     assert first == len(system.TOOLS) and len(n) == first
+
+
+def test_a_proposed_edit_is_an_approval_and_nothing_announces_file_changes(env, monkeypatch):
+    from test_runtimes import setup_project
+    setup_project(env)
+    env.c.put("/api/agents/developer/permission", json={"level": 3})
+    seen, publish = [], env.svc.bus.publish
+    monkeypatch.setattr(env.svc.bus, "publish", lambda e: (seen.append(e), publish(e))[1])
+    r = env.svc.files.write_file(str(env.root / "a.txt"), "x", actor="agent:developer")
+    assert r["status"] == "pending"
+    assert env.c.post(f"/api/changes/{r['change_id']}/reject").status_code == 200
+    assert env.svc.files.write_file(str(env.root / "b.txt"), "y")["status"] == "applied"
+    ours = [(e.type, e.agent_id, e.payload["change_id"]) for e in seen if "change_id" in e.payload]
+    assert ours == [("approval.requested", "developer", r["change_id"]), ("approval.resolved", "developer", r["change_id"])]
+    assert not [e for e in seen if e.type.startswith("file.")]
+
+
+def test_live_connection_works_on_any_port_but_not_from_another_site(env):
+    from starlette.websockets import WebSocketDisconnect
+    protos = ["agent-space", f"token.{env.svc.token}"]
+    with env.c.websocket_connect("/ws", subprotocols=protos, headers={"origin": "http://127.0.0.1:9123", "host": "127.0.0.1:9123"}) as ws:
+        assert ws.receive_json()["type"] == "snapshot"
+    for origin, host in (("https://evil.example", "127.0.0.1:9123"), ("http://127.0.0.1:1", "127.0.0.1:9123")):
+        with pytest.raises(WebSocketDisconnect):
+            with env.c.websocket_connect("/ws", subprotocols=protos, headers={"origin": origin, "host": host}) as ws:
+                ws.receive_json()

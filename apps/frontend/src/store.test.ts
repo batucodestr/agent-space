@@ -49,3 +49,35 @@ d3("office activity derived from events", () => {
     e3(useStore.getState().meeting.developer).toBeGreaterThan(Date.now());
   });
 });
+
+d2("what the interface shows about agents", () => {
+  const ev = (type: string, agent_id: string | null, payload: Record<string, any>) => applyMessage({ id: Math.random().toString(), ts: 0, type, source: "runtime", agent_id, payload } as any);
+  i2("a blocked agent carries its reason, and loses it when it works again", () => {
+    applyMessage({ type: "snapshot", agents: [agent] } as any);
+    ev("agent.status", "developer", { status: "blocked", task: null, block_kind: "auth", block_reason: "401" });
+    e2(useStore.getState().agents.developer).toMatchObject({ status: "blocked", block_kind: "auth", block_reason: "401" });
+    ev("agent.status", "developer", { status: "idle", task: null });
+    e2(useStore.getState().agents.developer.provider).toBe("x");
+    ev("agent.status", "developer", { status: "idle", task: null, provider: "openai", model: "m" });
+    e2(useStore.getState().agents.developer).toMatchObject({ provider: "openai", model: "m" });
+    e2(useStore.getState().agents.developer).toMatchObject({ status: "idle", block_kind: null, block_reason: null });
+  });
+  i2("command and integration approvals are counted separately and both clear", () => {
+    useStore.setState({ pendingApprovals: {} });
+    ev("approval.requested", "developer", { approval_id: "a1" }); ev("approval.requested", "ceo", { integration_action: "i1" }); ev("approval.requested", "qa", { integration_action: "i2" });
+    e2(useStore.getState().pendingApprovals).toEqual({ a1: "developer", i1: "ceo", i2: "qa" });
+    ev("approval.resolved", "ceo", { integration_action: "i1" }); ev("approval.resolved", "developer", { approval_id: "a1" });
+    e2(useStore.getState().pendingApprovals).toEqual({ i2: "qa" });
+  });
+  i2("only work given by an agent is drawn as a hand-off", () => {
+    useStore.setState({ handoffs: [] });
+    ev("task.created", "developer", { task_id: "t1", created_by: "user" }); ev("task.created", "ceo", { task_id: "t2", created_by: "system" });
+    e2(useStore.getState().handoffs).toEqual([]);
+    ev("task.created", "developer", { task_id: "t3", created_by: "agent:ceo" });
+    e2(useStore.getState().handoffs).toMatchObject([{ id: "t3", from: "ceo", to: "developer" }]);
+  });
+  i2("follows the working mode", () => {
+    ev("autonomy.changed", null, { mode: "auto", guards: { delete: true } });
+    e2(useStore.getState().autonomy?.mode).toBe("auto");
+  });
+});

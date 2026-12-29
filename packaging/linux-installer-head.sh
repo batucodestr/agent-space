@@ -27,6 +27,7 @@ Type=Application
 Name=Agent Space
 Comment=AI agent operations center
 Exec=$DEST/agent-space
+Icon=$DEST/_internal/frontend_dist/logo.svg
 Terminal=false
 Categories=Development;
 DESK

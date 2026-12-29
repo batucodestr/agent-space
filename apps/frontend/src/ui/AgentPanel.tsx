@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { api, post } from "../api";
 import { useStore } from "../store";
 import { drawChar, lookFor } from "../office/sprites";
-import { ago, describe, ST } from "./describe";
+import { ago, describe, ST, TS } from "./describe";
+import { BlockedNotice, RetryTask } from "./Blocked";
+import { ProviderLogo, runtimeName } from "./ProviderLogo";
 import { Icon } from "./icons";
 import { Err, btn, input, primary } from "./kit";
 
@@ -48,12 +50,13 @@ export default function AgentPanel() {
         <button className="close-x" onClick={() => select(null)} aria-label="Kapat"><Icon name="close" size={18} /></button>
       </div>
 
+      {a.status === "blocked" && <section><BlockedNotice a={a} /></section>}
       <section>
         <h4>Genel bakış</h4>
         <div className="kv">
           <span>Mevcut görev</span><span>{a.current_task ?? "—"}</span>
           <span>Yetki</span><span>Seviye {a.permission_level} / 4</span>
-          <span>Çalışma ortamı</span><span>{a.provider === "unconfigured" || !a.provider ? "ayarlanmamış" : a.provider}{a.model ? ` / ${a.model}` : ""}</span>
+          <span>Çalışma ortamı</span><span><ProviderLogo id={a.provider} size={16} /> {runtimeName(a.provider)}{a.model ? ` / ${a.model}` : ""}</span>
           <span>Yetenekler</span><span>{a.skills.join(", ") || "—"}</span>
         </div>
         {a.system_instructions && <div style={{ color: "var(--text-3)", fontSize: 12, maxHeight: 74, overflow: "auto" }}>{a.system_instructions}</div>}
@@ -64,8 +67,9 @@ export default function AgentPanel() {
         {tasks === null ? <div className="skeleton" style={{ height: 48 }} /> : tasks.length === 0 ? <div style={{ color: "var(--text-3)", fontSize: 12.5 }}>Bu ajan için henüz görev yok.</div> :
           tasks.slice(0, 5).map((t) => (
             <div key={t.id} className="task-mini">
-              <div className="row"><span className={"chip " + (t.status === "done" ? "ok" : t.status === "failed" ? "err" : t.status === "running" ? "info" : "")} style={{ padding: "0 7px" }}>{t.status}</span><b style={{ fontWeight: 550, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title ?? t.prompt.slice(0, 44)}</b></div>
+              <div className="row"><span className={"chip " + (t.status === "done" ? "ok" : t.status === "failed" ? "err" : t.status === "running" ? "info" : "")} style={{ padding: "0 7px" }}>{TS[t.status] ?? t.status}</span><b style={{ fontWeight: 550, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{t.title ?? t.prompt.slice(0, 44)}</b></div>
               <span style={{ color: "var(--text-3)", fontSize: 11.5 }}>{t.steps.length} araç çağrısı{t.error ? ` · ${String(t.error).slice(0, 60)}` : ""}</span>
+              <RetryTask t={t} />
             </div>))}
         {tasks && tasks.length > 5 && <button style={{ ...btn, justifySelf: "start" }} onClick={() => setView("tasks")}>Tüm görevler</button>}
       </section>

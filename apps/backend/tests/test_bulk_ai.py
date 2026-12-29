@@ -56,3 +56,12 @@ def test_no_key_and_empty_selection(env):
     r = bulk(env, agent_ids=["developer"]).json()
     assert "anahtarınızı ekleyin" in r["results"][0]["error"]
     assert bulk(env, agent_ids=[]).json() == dict(results=[], verified=0, failed=0)
+
+
+def test_screens_learn_the_new_model_from_the_live_event(env, llm, monkeypatch):
+    ready(env, llm, monkeypatch)
+    seen, publish = [], env.svc.bus.publish
+    monkeypatch.setattr(env.svc.bus, "publish", lambda e: (seen.append(e), publish(e))[1])
+    assert bulk(env, agent_ids=["qa"]).json()["verified"] == 1
+    last = [e for e in seen if e.type == "agent.status" and e.agent_id == "qa"][-1]
+    assert (last.payload["provider"], last.payload["model"], last.payload["status"]) == ("openai", "gpt-x", "idle")

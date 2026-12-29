@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { create } from "zustand";
 import { api, post } from "../api";
 import { useStore } from "../store";
+import { RetryTask } from "../ui/Blocked";
 import { Icon } from "../ui/icons";
 
 type Plan = {
@@ -40,6 +41,7 @@ function TaskCard({ taskId }: { taskId: string }) {
     api(`/api/tasks/${taskId}`).then(setT).catch((e) => setErr(e.message));
     api<any[]>(`/api/tasks?parent_id=${taskId}`).then(setSubs).catch(() => {});
   }, [taskId, last]);
+  const final = subs.find((s) => s.created_by === "system" && s.status === "done"); // auto mode: the team's results put together
   if (err) return <div className="chat-msg err">Görev okunamadı: {err}</div>;
   if (!t) return <div className="chat-msg">Görev yükleniyor…</div>;
   return (
@@ -54,8 +56,9 @@ function TaskCard({ taskId }: { taskId: string }) {
         </div>
       )}
       <UsageLine usage={t.usage} />
-      {t.result && <pre className="res">{t.result}</pre>}
-      {t.error && <div className="res errtxt">{t.error}</div>}
+      {(final ?? t).result && <pre className="res">{(final ?? t).result}</pre>}
+      {t.error && <div className="res errtxt">{t.status === "queued" ? "Bekliyor: " : ""}{t.error}</div>}
+      <RetryTask t={t} />
       <button className="link" onClick={() => setView("tasks")}>Görevler ekranında aç →</button>
     </div>
   );
@@ -124,17 +127,23 @@ function PlanCard({ id, plan, state }: { id: number; plan: Plan; state: "open" |
 }
 
 export default function OfficeChat() {
-  const { msgs, open, setOpen, add, mode, setMode } = useChat(); const [text, setText] = useState(""); const [busy, setBusy] = useState(false); const end = useRef<HTMLDivElement>(null);
-  useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [msgs.length, open]);
+  const { msgs, open, setOpen, add, mode, setMode } = useChat(); const [text, setText] = useState(""); const [busy, setBusy] = useState(false); const body = useRef<HTMLDivElement>(null);
+  // results arrive long after the message was added: keep following them, unless the user has scrolled up to read
+  useEffect(() => {
+    const el = body.current; if (!el) return; let follow = true; const down = () => { el.scrollTop = el.scrollHeight; };
+    const onScroll = () => { follow = el.scrollHeight - el.scrollTop - el.clientHeight < 48; };
+    const mo = new MutationObserver(() => follow && down()); down(); mo.observe(el, { childList: true, subtree: true, characterData: true }); el.addEventListener("scroll", onScroll);
+    return () => { mo.disconnect(); el.removeEventListener("scroll", onScroll); };
+  }, [msgs.length, open]);
   const send = async () => {
     const v = text.trim(); if (!v || busy) return; setText(""); add({ kind: "user", text: v }); setBusy(true);
-    try { const plan = await post<Plan>("/api/dispatch/plan", { text: v, mode }); add({ kind: "plan", plan, state: "open" }); }
+    try { const { plan, task } = await post<{ plan: Plan; task: { id: string } | null }>("/api/dispatch/chat", { text: v, mode }); add({ kind: "plan", plan, state: task ? "done" : "open" }); if (task) add({ kind: "task", taskId: task.id }); }
     catch (e: any) { add({ kind: "info", text: "Yönlendirme başarısız: " + e.message, error: true }); }
     finally { setBusy(false); }
   };
   if (!open) return <button className="chat-fab" onClick={() => setOpen(true)}><Icon name="message" size={16} /> Ofis sohbeti</button>;
   return (
-    <div className="chat" role="region" aria-label="Ofis sohbeti">
+    <div className={"chat" + (msgs.length ? "" : " idle")} role="region" aria-label="Ofis sohbeti">
       <div className="chat-head">
         <span><Icon name="message" size={14} /> Ofis sohbeti — görevi doğal dille yazın</span>
         <div className="row" style={{ gap: 8 }}>
@@ -145,7 +154,7 @@ export default function OfficeChat() {
           <button className="close-x" aria-label="Küçült" onClick={() => setOpen(false)}><Icon name="close" size={14} /></button>
         </div>
       </div>
-      <div className="chat-body">
+      <div className="chat-body" ref={body}>
         {msgs.length === 0 && (
           <div className="chat-hint">
             Ne yapılmasını istediğinizi yazın. Görev {mode === "orchestrator" ? "orkestratöre gider; o işi parçalayıp ilgili ajanlara dağıtır" : "türüne göre doğru uzmana gider (belirsizse orkestratöre)"}. Mesajda bir klasör adı geçerse ("deneme klasörüne …") o klasör bulunur ya da oluşturulur. Örnekler:
@@ -156,7 +165,6 @@ export default function OfficeChat() {
           : m.kind === "info" ? <div key={m.id} className={"chat-msg" + (m.error ? " err" : "")}>{m.text}</div>
           : m.kind === "plan" ? <PlanCard key={m.id} id={m.id} plan={m.plan} state={m.state} />
           : <TaskCard key={m.id} taskId={m.taskId} />)}
-        <div ref={end} />
       </div>
       <div className="chat-input">
         <input aria-label="Görev yazın" placeholder="Örn. deneme klasörüne python ile hesap makinesi yaz…" value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />

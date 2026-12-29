@@ -30,13 +30,14 @@ a = Analysis(
 )
 pyz = PYZ(a.pure)
 NAME = "Agent Space"
+ICONS = ROOT / "packaging" / "icons"  # made from apps/frontend/public/logo.svg
 
 if sys.platform == "win32":
-    exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="Agent-Space-Windows", console=False, upx=False)
+    exe = EXE(pyz, a.scripts, a.binaries, a.datas, [], name="Agent-Space-Windows", console=False, upx=False, icon=str(ICONS / "agent-space.ico"))
 else:
     exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name="agent-space", console=sys.platform.startswith("linux"), upx=False)
     coll = COLLECT(exe, a.binaries, a.datas, name="agent-space", upx=False)
     if sys.platform == "darwin":
-        app = BUNDLE(coll, name=f"{NAME}.app", bundle_identifier="com.batucodes.agentspace",
-                     info_plist={"CFBundleShortVersionString": "1.4.0", "CFBundleVersion": "1.4.0", "LSUIElement": True,
+        app = BUNDLE(coll, name=f"{NAME}.app", icon=str(ICONS / "agent-space.icns"), bundle_identifier="com.batucodes.agentspace",
+                     info_plist={"CFBundleShortVersionString": "1.5.0", "CFBundleVersion": "1.5.0", "LSUIElement": True,
                                  "NSHumanReadableCopyright": "Agent Space", "LSMinimumSystemVersion": "12.0"})

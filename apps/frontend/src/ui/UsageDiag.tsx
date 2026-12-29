@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ProviderLogo, runtimeName } from "./ProviderLogo";
 import { api } from "../api";
 import { useStore } from "../store";
 import { agentNameById } from "./names";
@@ -8,7 +9,7 @@ const th = { textAlign: "left" as const, fontSize: 11.5, color: "var(--text-3)",
 const td = { padding: "5px 8px", fontSize: 12.5, borderTop: "1px solid var(--border)" };
 const cost = (c: number | null) => (c == null ? "bilgi yok" : `$${c.toFixed(4)}`);
 
-function Table({ title, rows, label }: { title: string; rows: any[]; label?: (k: string) => string }) {
+function Table({ title, rows, label }: { title: string; rows: any[]; label?: (k: string) => ReactNode }) {
   return (
     <div style={card}><b>{title}</b>
       {rows.length === 0 ? <div style={{ color: "var(--text-3)", fontSize: 13, marginTop: 6 }}>Henüz kayıt yok.</div> : (
@@ -60,13 +61,13 @@ export function Usage() {
         {saved && !err && <div style={{ fontSize: 12.5, color: "var(--ok)" }}>Kaydedildi.</div>}<Err e={err} />
       </div>
       <Table title="Ajan bazında" rows={u.by_agent} label={(k) => agentNameById(agents, k)} />
-      <Table title="Sağlayıcı bazında" rows={u.by_provider} />
+      <Table title="Sağlayıcı bazında" rows={u.by_provider} label={(k) => <span className="row"><ProviderLogo id={k} size={22} />{runtimeName(k)}</span>} />
       <Table title="Model bazında" rows={u.by_model} />
       <Table title="Günlük" rows={u.by_day} />
       <Table title="Aylık" rows={u.by_month} />
       <div style={card}><b>Son görevler</b>
         {u.tasks.length === 0 ? <div style={{ color: "var(--text-3)", fontSize: 13, marginTop: 6 }}>Henüz kayıt yok.</div> : u.tasks.map((t: any) => (
-          <div key={t.task_id} style={{ ...td, display: "flex", gap: 10, flexWrap: "wrap" }}><span style={{ flex: 1, minWidth: 160 }}>{t.title}</span><span style={{ color: "var(--text-2)" }}>{agentNameById(agents, t.agent_id)} · {t.provider} · {t.model}</span><span>{t.input_tokens + t.output_tokens} token · {cost(t.cost_usd)}</span></div>))}
+          <div key={t.task_id} style={{ ...td, display: "flex", gap: 10, flexWrap: "wrap" }}><span style={{ flex: 1, minWidth: 160 }}>{t.title}</span><span style={{ color: "var(--text-2)" }}>{agentNameById(agents, t.agent_id)} · <ProviderLogo id={t.provider} size={16} /> {runtimeName(t.provider)} · {t.model}</span><span>{t.input_tokens + t.output_tokens} token · {cost(t.cost_usd)}</span></div>))}
       </div>
     </div>
   );

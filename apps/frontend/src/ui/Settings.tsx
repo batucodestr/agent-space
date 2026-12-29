@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, post, q, setToken } from "../api";
 import AIProviders from "./AIProviders";
+import { AutonomyCard } from "./Autonomy";
 import { LanguageCard, VaultCard } from "./Vault";
 import { Err, Intro, NoOpt, btn, card, danger, input, mono, page } from "./kit";
 
@@ -17,6 +18,7 @@ export default function Settings() {
     <div style={page}>
       <Intro>AI sağlayıcı anahtarlarınız ve güvenlik ayarları burada: kendi API anahtarınızı eklersiniz; ayrıca ajanların dokunabileceği klasörleri belirler, denetim kaydının bozulmadığını doğrular ve erişim token'ını yenilersiniz. Bir klasöre izin vermediğiniz sürece hiçbir ajan ona erişemez.</Intro>
       <LanguageCard />
+      <AutonomyCard />
       <AIProviders />
       <VaultCard />
       <div style={{ ...card, display: "grid", gap: 8 }}>

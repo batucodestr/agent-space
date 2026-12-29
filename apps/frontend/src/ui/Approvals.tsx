@@ -12,7 +12,7 @@ export default function Approvals() {
   const who = (a: string) => (a === "user" ? "siz" : a.replace("agent:", ""));
   return (
     <div style={page}>
-      <Intro>Ajanlar riskli bir komut çalıştırmak, bir dosyayı değiştirmek ya da bir entegrasyon üzerinden dışarıya bir şey göndermek (Slack mesajı, GitHub issue…) istediğinde önce buraya düşer. Hiçbir şey siz onaylamadan çalışmaz. Komutu ve farkı okuyup onaylayın ya da reddedin.</Intro>
+      <Intro>Ajanlar riskli bir komut çalıştırmak, bir dosyayı değiştirmek ya da bir entegrasyon üzerinden dışarıya bir şey göndermek (Slack mesajı, GitHub issue…) istediğinde önce buraya düşer. İzinli modda hiçbir şey siz onaylamadan çalışmaz; tam otomatik modda yalnızca Ayarlar'da korumalı bıraktığınız işlemler buraya gelir. Komutu ve farkı okuyup onaylayın ya da reddedin.</Intro>
       <h2 style={{ margin: 0 }}>Kararınızı bekleyenler ({box.commands.length + box.changes.length + (box.integrations?.length ?? 0)})</h2>
       <Err e={err} />
       {(box.integrations ?? []).map((a) => (

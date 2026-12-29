@@ -3,12 +3,12 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useStore } from "../store";
 import { Empty, Intro } from "./kit";
-import { ago, describe, ST } from "./describe";
+import { ago, describe, ST, ST_COLOR } from "./describe";
+import { BlockedNotice } from "./Blocked";
 import { Icon, type IconName } from "./icons";
 import { useWaiting } from "./Shell";
 
 const tone = { ok: "var(--ok)", warn: "var(--warn)", err: "var(--err)", info: "var(--info)", dim: "var(--text-3)" } as const;
-const stColor: Record<string, string> = { idle: "var(--info)", working: "var(--ok)", blocked: "var(--err)", offline: "var(--text-3)" };
 
 function Stat({ icon, label, value, hint, color, onClick }: { icon: IconName; label: string; value: number | string | null; hint?: string; color: string; onClick?: () => void }) {
   return (
@@ -45,8 +45,10 @@ export default function Dashboard() {
         <Stat icon="play" label="Çalışan görev" value={count("running")} hint={tasks ? `${count("queued")} kuyrukta` : undefined} color="var(--info)" onClick={() => setView("tasks")} />
         <Stat icon="check" label="Tamamlanan görev" value={count("done")} hint={tasks ? `${(count("failed") ?? 0) + (count("cancelled") ?? 0)} başarısız/iptal` : undefined} color="var(--ok)" onClick={() => setView("tasks")} />
         <Stat icon="shield" label="Bekleyen onay" value={waiting} hint={waiting ? "sizi bekliyor" : "bekleyen yok"} color="var(--warn)" onClick={() => setView("approvals")} />
-        <Stat icon="server" label="Bağlı sunucu" value={online} hint={servers ? `${servers.length} tanımlı` : undefined} color="var(--accent-2)" onClick={() => setView("servers")} />
+        <Stat icon="server" label="Bağlı sunucu" value={online} hint={servers ? `${servers.length} tanımlı` : undefined} color="var(--accent)" onClick={() => setView("servers")} />
       </div>
+
+      {list.filter((a) => a.status === "blocked").map((a) => <BlockedNotice key={a.id} a={a} name />)}
 
       <div className="cols-2">
         <section className="panel">
@@ -76,7 +78,7 @@ export default function Dashboard() {
           {list.length === 0 ? <Empty icon={<Icon name="users" size={34} />}>Henüz ajan yok.</Empty> : (
             <div style={{ display: "grid", gap: 2 }}>{list.map((a) => (
               <button key={a.id} className="feed-item" style={{ background: "none", border: 0, textAlign: "left", cursor: "pointer", color: "inherit", font: "inherit" }} onClick={() => { select(a.id); setView("office"); }}>
-                <span style={{ color: stColor[a.status] }}>●</span><b style={{ minWidth: 150 }}>{agentName(a)}</b><span style={{ color: "var(--text-3)" }}>{ST[a.status] ?? a.status}{a.current_task ? ` · ${a.current_task.slice(0, 56)}` : ""}</span>
+                <span style={{ color: ST_COLOR[a.status] }}>●</span><b style={{ minWidth: 150 }}>{agentName(a)}</b><span style={{ color: "var(--text-3)" }}>{ST[a.status] ?? a.status}{a.current_task ? ` · ${a.current_task.slice(0, 56)}` : ""}</span>
               </button>))}</div>
           )}
         </section>

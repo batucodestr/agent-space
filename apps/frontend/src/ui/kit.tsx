@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from "react";
 
 /* Shared style tokens. Colours come from CSS variables (styles.css), so every screen follows one palette. */
-export const card: CSSProperties = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius)", padding: 16 };
+export const card: CSSProperties = { background: "var(--panel)", border: "1px solid transparent", borderRadius: "var(--radius)", boxShadow: "var(--lift-1)", padding: 16 };
 export const input: CSSProperties = { background: "var(--bg)", border: "1px solid var(--border-strong)", borderRadius: "var(--radius-sm)", color: "var(--text)", padding: "7px 10px", fontSize: 13 };
-export const btn: CSSProperties = { background: "var(--surface-3)", border: "1px solid var(--border-strong)", borderRadius: "var(--radius-sm)", color: "var(--text)", padding: "7px 12px", cursor: "pointer", fontSize: 13, fontWeight: 500 };
+export const btn: CSSProperties = { background: "var(--surface-3)", border: "1px solid var(--border-strong)", borderRadius: "var(--radius-sm)", color: "var(--text)", padding: "7px 12px", cursor: "pointer", fontSize: 13, fontWeight: 500, boxShadow: "var(--key)" };
 export const primary: CSSProperties = { ...btn, background: "var(--accent-bg)", borderColor: "var(--accent-border)" };
 export const danger: CSSProperties = { ...btn, background: "var(--err-bg)", borderColor: "var(--err-border)" };
 export const mono: CSSProperties = { fontFamily: "var(--mono)", fontSize: 12, overflowWrap: "anywhere" };  // long paths wrap instead of widening the page

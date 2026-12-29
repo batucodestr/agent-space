@@ -5,6 +5,13 @@
 - clawd-on-desk (AGPL-3.0): kod kullanılmadı, yalnızca fikir olarak incelendi.
 - Ofis grafikleri ve karakterler bu depoda Canvas ile prosedürel olarak üretilen özgün koddur; harici sprite/görsel varlığı yoktur.
 
+## Sağlayıcı logoları
+Google Gemini, Anthropic, Claude, OpenRouter, Ollama ve LM Studio işaretleri [Simple Icons](https://simpleicons.org) 16.42.0 paketinden alınmıştır (dosyalar CC0 1.0) ve uygulamanın içine gömülüdür; çalışırken internetten hiçbir logo çekilmez. Dosyalar: `apps/frontend/src/assets/providers/`.
+- CC0 yalnızca çizim dosyasını kapsar. Adlar ve logolar sahiplerinin ticari markasıdır; burada sadece hangi sağlayıcının kullanıldığını göstermek için yer alır, bir ortaklık ya da onay anlamına gelmez.
+- **OpenAI:** Simple Icons'ta yer almadığı ve kullanım izni doğrulanamadığı için logo konmadı; yerine "AI" harfleri gösterilir. "OpenAI uyumlu" sunucular "API", harici CLI ">_" harf yedeğini kullanır.
+
+Agent Space logosu (`apps/frontend/public/logo.svg` ve ondan üretilen simgeler) projenin kendi varlığıdır.
+
 ## Çalışma zamanı bağımlılıkları (paketli sürüme gömülür)
 | Paket | Lisans |
 |---|---|

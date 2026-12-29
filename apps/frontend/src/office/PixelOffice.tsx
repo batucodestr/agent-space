@@ -1,10 +1,10 @@
 import { agentName } from "../ui/names";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
-import { useStore } from "../store";
+import { HANDOFF_MS, useStore } from "../store";
 import type { Agent } from "../types";
 import { ROOMS, loungeSpot, meetingSpot, room, roomOfDept, route, serverSpot, station } from "./layout";
-import { buildScene, drawStatic, sortItems, SIZE, type Frame, type Item } from "./scene";
+import { buildScene, drawHandoff, drawStatic, roomLight, sortItems, SIZE, type Frame, type Item } from "./scene";
 import { drawSpace } from "./space";
 import { line, iso, shade, type Ctx } from "./gfx";
 import { ACCENT, drawBubble, drawChar, lookFor, type BubbleKind } from "./sprites";
@@ -59,8 +59,9 @@ export default function PixelOffice() {
   // ---- render loop (no React renders per frame; all state is read from the store) ----
   useEffect(() => {
     const cv = canvas.current!; const c = cv.getContext("2d")!; c.imageSmoothingEnabled = false;
-    if (!staticLayer.current) { const l = document.createElement("canvas"); l.width = SIZE.w; l.height = SIZE.h; drawStatic(l.getContext("2d")!); staticLayer.current = l; }
+    if (!staticLayer.current) { const l = document.createElement("canvas"); l.width = SIZE.w; l.height = SIZE.h; drawStatic(l.getContext("2d")!, scene.items); staticLayer.current = l; }
     const walkers = new Map<string, Walker>(); let raf = 0; let last = performance.now(); let acc = 0; const t0 = last;
+    const still = matchMedia("(prefers-reduced-motion: reduce)");  // then nothing moves by itself: people stand where they belong, lights are steady
     const frameDt = 1 / 20;
 
     const targetsFor = (): Map<string, Target> => {
@@ -79,7 +80,7 @@ export default function PixelOffice() {
     };
 
     const draw = (now: number) => {
-      const s = useStore.getState(); const t = (now - t0) / 1000; const tms = Date.now();
+      const s = useStore.getState(); const t = still.matches ? 0 : (now - t0) / 1000; const tms = Date.now();
       const tg = targetsFor(); const rooms = new Map<string, number>();
       const desk: Record<string, string> = {};
       for (const a of Object.values(s.agents)) { const r = roomOfDept(a.department); const i = (rooms.get(r.id) ?? -1) + 1; rooms.set(r.id, i); if (i < 6) desk[r.id + ":" + i] = a.status; }
@@ -91,6 +92,7 @@ export default function PixelOffice() {
         const T = tg.get(a.id)!; const key = T.at[0].toFixed(2) + "," + T.at[1].toFixed(2); let w = walkers.get(a.id);
         if (!w) { w = { pos: [...T.at], path: [], dest: key, step: 0, dir: "back", flip: false, moving: false, seated: T.kind === "seat" }; walkers.set(a.id, w); }
         if (w.dest !== key) { w.dest = key; w.path = route(w.pos, T.at); w.seated = false; }
+        if (still.matches && w.path.length) { w.pos = [...T.at]; w.path = []; }
         if (w.path.length) {
           const [tx, ty] = w.path[0]; const dx = tx - w.pos[0], dy = ty - w.pos[1]; const dist = Math.hypot(dx, dy); const sp = 3.6 * dt;
           if (dist <= sp) { w.pos = [tx, ty]; w.path.shift(); } else { w.pos = [w.pos[0] + (dx / dist) * sp, w.pos[1] + (dy / dist) * sp]; }
@@ -120,12 +122,13 @@ export default function PixelOffice() {
         const isSel = selRef.current === a.id, isHover = hover.current === a.id;
         const d = w.pos[0] + w.pos[1] + 0.3; hits.push({ id: a.id, x, y: y - (w.seated ? 6 : 0), d });
         items.push({ d, b: [w.pos[0] - 0.2, w.pos[0] + 0.2, w.pos[1] - 0.2, w.pos[1] + 0.2], draw: (cc) => {
+          if (a.status === "blocked") { const u = (t * 0.6) % 1, k = 0.5 + u * 0.9; const P = [iso(w.pos[0] - k, w.pos[1] - k), iso(w.pos[0] + k, w.pos[1] - k), iso(w.pos[0] + k, w.pos[1] + k), iso(w.pos[0] - k, w.pos[1] + k)]; cc.globalAlpha = 1 - u * 0.85; for (let i = 0; i < 4; i++) line(cc, P[i], P[(i + 1) % 4], "#ff5d6c"); cc.globalAlpha = 1; }
           if (isSel || isHover) { const k = 0.62; const col = isSel ? "#ffffff" : shade(ACCENT[a.department], 0.2); const P = [iso(w.pos[0] - k, w.pos[1] - k), iso(w.pos[0] + k, w.pos[1] - k), iso(w.pos[0] + k, w.pos[1] + k), iso(w.pos[0] - k, w.pos[1] + k)]; for (let i = 0; i < 4; i++) line(cc, P[i], P[(i + 1) % 4], col); }
           drawChar(cc, look, { x, y, dir: w.dir, flip: w.flip, mode: w.moving ? "walk" : w.seated ? "sit" : "stand", step: w.step, typing: a.status === "working" && w.seated && !w.moving, talking: T.why === "meeting" && !w.moving, asleep, blocked: a.status === "blocked", t, dim: a.status === "offline" });
           if (bubble) drawBubble(cc, x, y - (w.seated ? 6 : 0) - 24 - (isSel ? 0 : 0), bubble[0], bubble[1], t);
         } });
         const el = tagEls.current.get(a.id);
-        if (el) { const k = sRef.current; el.style.visibility = "visible"; el.style.left = x * k + "px"; el.style.top = (y + 3) * k + "px"; el.classList.toggle("sel", isSel);
+        if (el) { const k = sRef.current; el.style.visibility = "visible"; el.style.left = x * k + "px"; el.style.top = (y + 3) * k + "px"; el.classList.toggle("sel", isSel); el.classList.toggle("alarm", a.status === "blocked");
           el.classList.toggle("quiet", !(isSel || isHover || (bubble && bubble[0] !== "z") || a.status === "working")); el.style.zIndex = String(isSel || isHover ? 50 : Math.round(d)); }
       }
       for (const it of sortItems(items)) it.draw(c, f);
@@ -135,12 +138,17 @@ export default function PixelOffice() {
       c.globalCompositeOperation = "source-atop";
       c.fillStyle = "rgba(6,9,20,0.12)"; c.fillRect(0, 0, SIZE.w, SIZE.h);
       c.globalCompositeOperation = "lighter";
+      roomLight(c, f);
       for (const l of scene.lights) { const k = l.when ? l.when(f) : 1; if (k <= 0) continue; const g = c.createRadialGradient(l.x, l.y, 0, l.x, l.y, l.r); g.addColorStop(0, l.color); g.addColorStop(1, "rgba(0,0,0,0)"); c.globalAlpha = l.a * k; c.fillStyle = g; c.fillRect(l.x - l.r, l.y - l.r, l.r * 2, l.r * 2); }
       c.globalCompositeOperation = "source-atop"; c.globalAlpha = 0.22; c.fillStyle = "#b8ccff";
       for (let i = 0; i < 22; i++) { const x = (i * 97 + t * (2 + (i % 5))) % SIZE.w, y = (i * 53 + Math.sin(t * 0.5 + i) * 6 + t * 1.5) % SIZE.h; c.fillRect(Math.floor(x), Math.floor(y), 1, 1); }
       c.globalAlpha = 1;
       const v = c.createRadialGradient(SIZE.w / 2, SIZE.h / 2, SIZE.h * 0.35, SIZE.w / 2, SIZE.h / 2, SIZE.w * 0.62); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,0.4)"); c.fillStyle = v; c.fillRect(0, 0, SIZE.w, SIZE.h);
       c.globalCompositeOperation = "source-over";
+      for (const h of s.handoffs) {
+        const age = tms - h.at, A = walkers.get(h.from), B = walkers.get(h.to); if (age > HANDOFF_MS || !A || !B) continue;
+        drawHandoff(c, A.pos, B.pos, still.matches ? null : (age % 1750) / 1750);
+      }
     };
     let stopped = false;  // a frame already queued can still fire after unmount: never draw into a removed canvas
     const loop = (now: number) => { if (stopped) return; raf = requestAnimationFrame(loop); if (document.hidden) { last = now; return; } acc += (now - last) / 1000; last = now; if (acc < frameDt) return; acc = acc % frameDt; draw(now); };

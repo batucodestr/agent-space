@@ -22,7 +22,6 @@ EventType = Literal[
     "task.completed",
     "tool.executed",
     "terminal.output",
-    "file.changed",
     "server.metrics",
     "project.event",
     "approval.requested",

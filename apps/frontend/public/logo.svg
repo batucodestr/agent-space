@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Agent Space"><rect width="512" height="512" rx="112" fill="#0b0e1a"/><g transform="translate(256 256) scale(.78) translate(-256 -256)"><defs>
+<linearGradient id="gt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b9cff"/><stop offset="1" stop-color="#6d5dfc"/></linearGradient>
+<linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3fd1"/><stop offset="1" stop-color="#2d2680"/></linearGradient>
+<linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4ff0"/><stop offset="1" stop-color="#3a3099"/></linearGradient>
+</defs>
+<polygon points="256,86 404,171 256,256 108,171" fill="url(#gt)"/>
+<polygon points="108,171 256,256 256,426 108,341" fill="url(#gl)"/>
+<polygon points="256,256 404,171 404,341 256,426" fill="url(#gr)"/>
+<g transform="matrix(1 .574 0 1 108 171)" fill="#c9d1ff" opacity=".9"><rect x="22" y="70" width="30" height="30"/><rect x="66" y="70" width="30" height="30" opacity=".45"/><rect x="22" y="116" width="30" height="30" opacity=".45"/><rect x="66" y="116" width="30" height="30"/></g>
+<g transform="matrix(1 -.574 0 1 256 256)" fill="#c9d1ff" opacity=".9"><rect x="52" y="70" width="30" height="30" opacity=".45"/><rect x="96" y="70" width="30" height="30"/><rect x="52" y="116" width="30" height="30"/><rect x="96" y="116" width="30" height="30" opacity=".45"/></g>
+<polygon points="256,138 285.5,155 256,172 226.5,155" fill="#a8fff0"/>
+<polygon points="226.5,155 256,172 256,206 226.5,189" fill="#19c9b0"/>
+<polygon points="256,172 285.5,155 285.5,189 256,206" fill="#0fa793"/>
+<polygon points="256,86 404,171 404,341 256,426 108,341 108,171" fill="none" stroke="#0b0e1a" stroke-opacity=".0"/>
+</g></svg>

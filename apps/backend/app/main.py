@@ -24,7 +24,7 @@ from .events import Event
 from .remote import HostKeyChanged, HostKeyUnknown, RemoteError
 import asyncssh
 
-VERSION = "1.4.0"
+VERSION = "1.5.0"
 DEV_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 MAX_BODY = 5 * 1024 * 1024
@@ -498,7 +498,7 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
         folder = p.get("folder")
         out = _run_plan(DispatchRunIn(text=p["text"], title=p["title"], agent_id=p["agent_id"], project_id=p["project_id"],
                                       folder_path=folder["path"] if folder and not p["project_id"] else None, assign=p["assign"]))
-        return dict(plan=p, task=out["task"])
+        return dict(plan=dict(p, notes=[n for n in p["notes"] if "naylayınca" not in n]), task=out["task"])
 
     @app.post("/api/dispatch/run", status_code=201)
     async def dispatch_run(b: DispatchRunIn) -> dict:
@@ -874,7 +874,9 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
         origin = socket.headers.get("origin")
         protos = [x.strip() for x in (socket.headers.get("sec-websocket-protocol") or "").split(",")]
         given = next((x[6:] for x in protos if x.startswith("token.")), "")
-        if (origin and origin not in origins) or not hmac.compare_digest(given, svc.token):
+        # the page we served ourselves is always welcome, whatever port the server was started on (uvicorn --port N without the variable)
+        own = f"http://{socket.headers.get('host')}" if (socket.headers.get("host") or "").rsplit(":", 1)[0] in LOCAL_HOSTS else None
+        if (origin and origin != own and origin not in origins) or not hmac.compare_digest(given, svc.token):
             await socket.close(code=4403)
             return
         await socket.accept(subprotocol="agent-space")

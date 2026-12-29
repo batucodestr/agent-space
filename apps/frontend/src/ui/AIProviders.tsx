@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, post } from "../api";
 import { useStore } from "../store";
+import { ProviderLogo, runtimeName } from "./ProviderLogo";
 import { Err, btn, card, danger, input, mono, primary } from "./kit";
 
 export type Prov = { id: string; label: string; key_url: string; has_key: boolean; signin?: boolean; masked_key: string | null; default_model: string | null; verified: boolean; last_error: string | null; last_tested: number | null };
@@ -33,7 +34,7 @@ export function UsageLine({ usage }: { usage?: { provider: string; model: string
   const tok = usage.input_tokens + usage.output_tokens;
   return (
     <div style={{ fontSize: 11, color: "var(--text-3)" }}>
-      Kullanılan: {usage.provider} · {usage.model ?? "model ?"} · {tok ? `${usage.input_tokens} giriş + ${usage.output_tokens} çıkış token` : "sağlayıcı token bilgisi vermedi"}
+      Kullanılan: {runtimeName(usage.provider)} · {usage.model ?? "model ?"} · {tok ? `${usage.input_tokens} giriş + ${usage.output_tokens} çıkış token` : "sağlayıcı token bilgisi vermedi"}
       {usage.cost_usd != null ? ` · ≈ $${usage.cost_usd.toFixed(4)} (sağlayıcının bildirdiği)` : " · maliyet bilgisi yok"}
     </div>
   );
@@ -65,7 +66,7 @@ function ClaudeSigninCard({ p, reload }: { p: Prov; reload: () => void }) {
   return (
     <div className="signin-card">
       <div className="row" style={{ flexWrap: "wrap" }}>
-        <span className="integ-logo" style={{ width: 40, height: 40, background: "linear-gradient(135deg,#d97757,#c15f3c)" }}>C</span>
+        <ProviderLogo id="claude_account" size={40} />
         <div style={{ flex: 1, minWidth: 200 }}>
           <b style={{ fontSize: 15 }}>Claude hesabıyla bağlan</b> <span className="chip ok" style={{ marginLeft: 6 }}>API anahtarı gerekmez</span>
           <div className="muted">Tarayıcıda Claude hesabınıza giriş yaparsınız; Agent Space hiçbir şifre ya da anahtar görmez. Anthropic'in resmi <code>ant</code> aracı kısa ömürlü bir oturum anahtarı tutar ve gerektiğinde yeniler.</div>
@@ -110,7 +111,7 @@ function ProviderCard({ p, reload }: { p: Prov; reload: () => void }) {
   return (
     <div style={{ ...card, display: "grid", gap: 8 }}>
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-        <b style={{ fontSize: 15 }}>{p.label}</b><span style={{ color: status.c, fontSize: 12.5 }}>● {status.t}</span>
+        <ProviderLogo id={p.id} size={30} /><b style={{ fontSize: 15 }}>{p.label}</b><span style={{ color: status.c, fontSize: 12.5 }}>● {status.t}</span>
         {p.has_key && <span style={{ ...mono, color: "var(--text-2)" }}>{p.masked_key}</span>}
         <a href={p.key_url} target="_blank" rel="noreferrer noopener" style={{ marginLeft: "auto", fontSize: 12, color: "var(--accent)" }}>Anahtar nereden alınır ↗</a>
       </div>

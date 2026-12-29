@@ -3,6 +3,7 @@ import { agentName, agentNameById } from "./names";
 import { useEffect, useState } from "react";
 import { api, post } from "../api";
 import { useStore } from "../store";
+import { RetryTask } from "./Blocked";
 import { Err, Intro, NoOpt, btn, card, danger, input, mono, page, tap } from "./kit";
 
 const COLS: [string, string[]][] = [["Kuyrukta", ["queued"]], ["Çalışıyor", ["running"]], ["Tamamlandı", ["done"]], ["Başarısız / iptal", ["failed", "cancelled"]]];
@@ -43,9 +44,11 @@ export default function Tasks() {
               <div key={t.id} style={{ ...card, padding: 10, borderLeft: `3px solid ${color[t.status]}` }}>
                 <div style={{ cursor: "pointer" }} {...tap(() => setOpen(open === t.id ? null : t.id))} aria-expanded={open === t.id}>
                   <b style={{ fontSize: 13 }}>{t.title ?? t.prompt.slice(0, 50)}</b>
-                  <div style={{ fontSize: 11, color: "var(--text-2)" }}>{agentNameById(agents, t.agent_id)} · oluşturan: {t.created_by === "user" ? "siz" : t.created_by.replace("agent:", "")} · {t.steps.length} araç çağrısı{t.parent_id && byId[t.parent_id] ? ` · ↳ ${byId[t.parent_id].title}` : ""}</div>
+                  <div style={{ fontSize: 11, color: "var(--text-2)" }}>{agentNameById(agents, t.agent_id)} · oluşturan: {t.created_by === "user" ? "siz" : t.created_by === "system" ? "sistem" : t.created_by.replace("agent:", "")} · {t.steps.length} araç çağrısı{t.parent_id && byId[t.parent_id] ? ` · ↳ ${byId[t.parent_id].title}` : ""}</div>
                 </div>
                 {(t.status === "queued" || t.status === "running") && <button style={{ ...danger, marginTop: 6, padding: "2px 8px" }} onClick={() => post(`/api/tasks/${t.id}/cancel`).then(load).catch((e) => setErr(e.message))}>İptal et</button>}
+                {t.status === "queued" && t.error && <div style={{ fontSize: 11.5, color: "var(--warn)", marginTop: 4 }}>Bekliyor: {t.error}</div>}
+                <RetryTask t={t} done={load} />
                 {open === t.id && <div style={{ ...mono, display: "grid", gap: 3, marginTop: 8 }}>
                   <div style={{ color: "var(--text-2)" }}>{t.prompt}</div>
                   {t.steps.map((s: any, i: number) => <div key={i} style={{ color: s.ok ? undefined : "var(--err)" }}>{s.ok ? "✔" : "✘"} {s.tool} → {s.output.slice(0, 100)}</div>)}

@@ -5,7 +5,7 @@ import AgentPanel from "./ui/AgentPanel";
 import PixelOffice from "./office/PixelOffice";
 import { Sidebar, Topbar } from "./ui/Shell";
 import { FirstRunBanner } from "./ui/AIProviders";
-import { Icon } from "./ui/icons";
+import { Logo } from "./ui/Logo";
 import { input, primary } from "./ui/kit";
 import { useT } from "./i18n";
 
@@ -32,7 +32,7 @@ function TokenGate() {
   return (
     <div className="gate">
       <div className="gate-card">
-        <div className="brand" style={{ padding: 0 }}><span className="brand-mark"><Icon name="box" size={16} /></span>Agent Space</div>
+        <div className="brand" style={{ padding: 0 }}><Logo size={44} /><span>Agent Space<small>AI ajan ofisi</small></span></div>
         <div style={{ color: "var(--text-2)", fontSize: 13.5 }}>{tr("gate.help")}</div>
         <input aria-label={tr("gate.placeholder")} type="password" autoFocus placeholder={tr("gate.placeholder")} style={{ ...input, padding: "10px 12px" }} value={t} onChange={(e) => setT(e.target.value)} onKeyDown={(e) => e.key === "Enter" && go()} />
         {rejected && <div role="alert" style={{ color: "var(--err)", fontSize: 13 }}>{tr("gate.rejected")}</div>}

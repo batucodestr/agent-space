@@ -24,19 +24,33 @@ const WOOD = { development: "#6a5a4b", research: "#6d5240", design: "#715a63", o
 const SKY = ["#0b1226", "#101a38", "#16224a", "#1d2c5c", "#273a72", "#34497f"];
 
 /* ------------------------------------------------------------------ floors + tall walls (cached once) */
-export function drawStatic(c: Ctx) {
+/** Shadows fall away from the windows (toward +gx, +gy). Painted once into the cached floor. */
+function contactShadow(c: Ctx, [x0, x1, y0, y1]: Box4) {
+  for (const [s, a] of [[0.55, 0.13], [0.28, 0.2]]) { c.globalAlpha = a; poly(c, [iso(x0, y0), iso(x1, y0), iso(x1 + s, y0 + s), iso(x1 + s, y1 + s), iso(x0 + s, y1 + s), iso(x0, y1)], "#000000"); }
+  c.globalAlpha = 1;
+}
+
+export function drawStatic(c: Ctx, items: Item[]) {
   c.imageSmoothingEnabled = false;
   // no backdrop fill: the building floats in the space layer drawn behind this canvas (space.ts)
   // soft ground glow behind the building
   for (let i = 0; i < 6; i++) { c.globalAlpha = 0.05; poly(c, [iso(-2 + i * 0.4, -2 + i * 0.4), iso(WORLD_W + 2 - i * 0.4, -2 + i * 0.4), iso(WORLD_W + 2 - i * 0.4, WORLD_H + 2 - i * 0.4), iso(-2 + i * 0.4, WORLD_H + 2 - i * 0.4)], "#2a3a66"); }
   c.globalAlpha = 1;
   // slab thickness (front edges)
-  const T = 7;
+  const T = 13;
   poly(c, [iso(0, WORLD_H), iso(WORLD_W, WORLD_H), [iso(WORLD_W, WORLD_H)[0], iso(WORLD_W, WORLD_H)[1] + T], [iso(0, WORLD_H)[0], iso(0, WORLD_H)[1] + T]], "#0b0f19");
   poly(c, [iso(WORLD_W, 0), iso(WORLD_W, WORLD_H), [iso(WORLD_W, WORLD_H)[0], iso(WORLD_W, WORLD_H)[1] + T], [iso(WORLD_W, 0)[0], iso(WORLD_W, 0)[1] + T]], "#080b13");
   line(c, iso(0, WORLD_H), iso(WORLD_W, WORLD_H), "#27324a"); line(c, iso(WORLD_W, WORLD_H), iso(WORLD_W, 0), "#1c2538");
 
+  // a light strip runs around the platform, in the two colours of the logo
+  const strip = (a: [number, number], b: [number, number], col: string) => { const p = iso(...a), q = iso(...b); for (const [dy, k] of [[6, 1], [7, 1], [5, 0.35], [8, 0.35]]) { c.globalAlpha = k; line(c, [p[0], p[1] + dy], [q[0], q[1] + dy], col); } c.globalAlpha = 1; };
+  strip([0, WORLD_H], [WORLD_W, WORLD_H], "#7c6cf0"); strip([WORLD_W, WORLD_H], [WORLD_W, 0], "#3fb5c6");
+
   for (const r of ROOMS) floorOf(c, r);
+  // corners collect darkness: the floor dims toward the two tall walls
+  for (const [w, a] of [[2.2, 0.08], [1.2, 0.1], [0.5, 0.14]]) { c.globalAlpha = a; poly(c, [iso(0, 0), iso(w, 0), iso(w, WORLD_H), iso(0, WORLD_H)], "#000000"); poly(c, [iso(0, 0), iso(WORLD_W, 0), iso(WORLD_W, w), iso(0, w)], "#000000"); }
+  c.globalAlpha = 1;
+  for (const it of items) contactShadow(c, it.b);
   for (const r of ROOMS) if (r.c === 0) wallX(c, r);
   for (const r of ROOMS) if (r.r === 0) wallY(c, r);
   // outer wall corner post + top caps
@@ -220,7 +234,7 @@ export function buildScene(): { items: Item[]; lights: Light[] } {
       const [sgx, sgy] = st.seat;
       items.push({ d: sgx + sgy - 0.05, b: [sgx - 0.4, sgx + 0.32, sgy - 0.42, sgy + 0.42], draw: (c) => { box(c, sgx - 0.05, sgy - 0.05, 0, 0.1, 0.1, 3, mat("#2a2f3c"), false); box(c, sgx - 0.4, sgy - 0.42, 3, 0.72, 0.84, 2, mat(mix("#2a3144", r.accent, 0.35))); } });
       items.push({ d: sgx + 0.35 + sgy + 0.4, b: [sgx + 0.28, sgx + 0.42, sgy - 0.4, sgy + 0.4], draw: (c) => { box(c, sgx + 0.28, sgy - 0.4, 4, 0.14, 0.8, 6, mat(mix("#2a3144", r.accent, 0.35))); } });
-      L(st.deskGx + 0.3, st.deskGy + 1.45, 12, 24, "#5ec8ff", 0.2, (f) => (f.desk[key] === "working" ? 1 : f.desk[key] === "blocked" ? 0.7 : f.desk[key] === "idle" ? 0.25 : 0));
+      L(st.deskGx + 0.3, st.deskGy + 1.45, 12, 30, "#5ec8ff", 0.34, (f) => (f.desk[key] === "working" ? 1 : f.desk[key] === "blocked" ? 0.7 : f.desk[key] === "idle" ? 0.25 : 0));
     }
   }
 
@@ -254,6 +268,26 @@ export function buildScene(): { items: Item[]; lights: Light[] } {
   items.push({ d: LG.gx0 + 0.7 + LG.gy0 + 5.9, b: [LG.gx0 + 0.3, LG.gx0 + 1.2, LG.gy0 + 5.4, LG.gy0 + 6.4], draw: (c) => { box(c, LG.gx0 + 0.3, LG.gy0 + 5.4, 0, 0.9, 1.0, 18, mat("#cbd5e1")); faceX(c, LG.gx0 + 1.2, LG.gy0 + 5.5, 8, 0.8, 7, 0.15, 0.2, 0.85, 0.8, "#f59e0b"); } });
   for (const [x, y, l] of [[D.gx0 + 8.2, D.gy0 + 0.6], [DS.gx0 + 8.2, DS.gy0 + 0.6], [LG.gx0 + 0.5, LG.gy0 + 4.6], [MT.gx0 + 8.2, MT.gy0 + 7.4], [CM.gx0 + 8.2, CM.gy0 + 0.6], [RS.gx0 + 8.2, RS.gy0 + 7.4]] as [number, number, number?][]) L(x, y, 18, 42, "#ffc880", 0.16);
   return { items, lights };
+}
+
+/** Rooms where agents are working are lit; a room with a blocked agent glows red. Drawn additively over the scene. */
+export function roomLight(c: Ctx, f: Frame) {
+  for (const r of ROOMS) {
+    let working = 0, blocked = 0; for (let i = 0; i < 6; i++) { const s = f.desk[r.id + ":" + i]; if (s === "working") working++; else if (s === "blocked") blocked++; }
+    if (!working && !blocked) continue;
+    c.globalAlpha = Math.min(0.24, 0.12 + working * 0.04);
+    poly(c, [iso(r.gx0, r.gy0), iso(r.gx0 + CW, r.gy0), iso(r.gx0 + CW, r.gy0 + CH), iso(r.gx0, r.gy0 + CH)], blocked && !working ? "#ff5d6c" : r.accent);
+  }
+  c.globalAlpha = 1;
+}
+
+/** Work handed from one agent to another: a parcel of light flies over the partitions. t = 0..1 along the arc, null = a still dotted arc. */
+export function drawHandoff(c: Ctx, from: [number, number], to: [number, number], t: number | null) {
+  const a = iso(...from, 16), b = iso(...to, 16); const h = 18 + Math.hypot(b[0] - a[0], b[1] - a[1]) * 0.22;
+  const at = (u: number): [number, number] => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * h];
+  for (let i = 0; i <= 28; i++) { const u = i / 28, p = at(u); const near = t == null ? 0.5 : u > t ? 0.16 : Math.max(0.16, 1 - (t - u) * 4); c.globalAlpha = near; px(c, p[0], p[1], "#8fe9f5"); }
+  c.globalAlpha = 1;
+  if (t != null) { const p = at(t); rect(c, p[0] - 2, p[1] - 2, 5, 4, "#f0a948"); rect(c, p[0] - 2, p[1] - 2, 5, 1, "#ffe2b0"); px(c, p[0], p[1], "#7a4d10"); }
 }
 
 /** Painter's algorithm on footprints: an item is drawn after everything that is behind it (lower gx or lower gy and not overlapping). */

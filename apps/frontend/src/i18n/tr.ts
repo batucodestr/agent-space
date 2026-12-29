@@ -8,7 +8,7 @@ export const tr = {
   "nav.dashboard": "Panel", "nav.dashboard.sub": "Ajan, görev, onay ve sistem sağlığının özeti",
   "nav.agents": "Ajanlar", "nav.agents.sub": "Ajan rolleri, çalışma ortamları ve yetki seviyeleri",
   "nav.tasks": "Görevler", "nav.tasks.sub": "Görev kuyruğu, ilerleme ve sonuçlar",
-  "nav.approvals": "Onaylar", "nav.approvals.sub": "Sizin kararınızı bekleyen komutlar ve dosya değişiklikleri",
+  "nav.approvals": "Onaylar", "nav.approvals.sub": "Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler",
   "nav.comms": "İletişim", "nav.comms.sub": "Sizinle ajanlar arasındaki mesajlar",
   "nav.content": "İçerik Stüdyosu", "nav.content.sub": "Senaryo, görsel, ses ve video üretimi",
   "nav.projects": "Projeler", "nav.projects.sub": "Projeler ve onlara atanmış ajanlar",
