@@ -15,7 +15,7 @@ from collections import deque
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .oshelp import kill_tree
+from .oshelp import NO_WINDOW, kill_tree
 from .core import EXECUTE
 from .db import ApprovalRow
 from .events import Event
@@ -242,7 +242,7 @@ class Executor:
             shell = docker_argv(command, cwd)
         proc = await asyncio.create_subprocess_exec(*shell, cwd=cwd, env=clean_env(), stdin=asyncio.subprocess.DEVNULL,
                                                     stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT,
-                                                    start_new_session=sys.platform != "win32")
+                                                    start_new_session=sys.platform != "win32", **NO_WINDOW)
         run = self.new_run(command, cwd, actor, approval_id)
         self._procs[run["id"]] = proc
         self.svc.audit.record(actor, "exec.start", command, detail={"cwd": cwd, "run": run["id"], "pid": proc.pid})

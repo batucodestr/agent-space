@@ -13,11 +13,13 @@ import subprocess
 from pathlib import Path
 
 WINDOWS = os.name == "nt"
-_NO_WINDOW = 0x08000000  # CREATE_NO_WINDOW: the packaged app has no console; don't flash one per call
+# Pass **NO_WINDOW to every subprocess call. The packaged Windows app has no console, so each console program it starts would
+# otherwise open a window of its own: they pop up one after another.
+NO_WINDOW: dict = {"creationflags": 0x08000000} if WINDOWS else {}  # CREATE_NO_WINDOW
 
 
 def _run(argv: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
-    return subprocess.run(argv, cwd=cwd, capture_output=True, timeout=15, creationflags=_NO_WINDOW if WINDOWS else 0)
+    return subprocess.run(argv, cwd=cwd, capture_output=True, timeout=15, **NO_WINDOW)
 
 
 def _win_user() -> str:

@@ -25,7 +25,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .oshelp import kill_tree
+from .oshelp import NO_WINDOW, kill_tree
 from . import claude_signin
 from .core import EXECUTE, AccessDenied, Conflict
 from .aiproviders import CATALOG, scrub
@@ -274,7 +274,7 @@ class Cli(Adapter):
             argv.append(full)
         proc = await asyncio.create_subprocess_exec(*argv, cwd=cwd, env=env, start_new_session=os.name != "nt",
                                                     stdin=asyncio.subprocess.PIPE if mode == "stdin" else asyncio.subprocess.DEVNULL,
-                                                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT)
+                                                    stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, **NO_WINDOW)
         tb.svc.audit.record(tb.actor, "agent.cli.start", " ".join(argv[:-1] if mode == "arg" else argv), detail={"cwd": cwd, "prompt_via": mode})
         try:
             if mode == "stdin":
@@ -768,6 +768,25 @@ class Runner:
         return items
 
     # ------------------------------------------------------------ BYOK provider configuration
+    async def configure_many(self, agent_ids: list[str] | None, provider_id: str, model: str, temperature: float | None = None,
+                             max_tokens: int | None = None) -> list[dict]:
+        """The same provider and model for several agents (None = all). One line per agent; one agent's problem never stops the others."""
+        gate = asyncio.Semaphore(4)  # a free check per agent, but not twenty at the same moment
+
+        async def one(agent_id: str) -> dict:
+            async with gate:
+                try:
+                    self.configure_ai(agent_id, provider_id, model, temperature, max_tokens)
+                    v = await self.verify(agent_id)
+                except FileNotFoundError:
+                    return dict(agent_id=agent_id, saved=False, verified=False, error="böyle bir ajan yok")
+                except (Conflict, ValueError) as e:
+                    busy = agent_id in self.jobs
+                    return dict(agent_id=agent_id, saved=False, verified=False, error="ajan şu an çalışıyor; görevi bitince yeniden deneyin" if busy else str(e))
+                return dict(agent_id=agent_id, saved=True, verified=v["verified"], error=v["last_error"])
+        ids = [a.id for a in self.svc.registry.list()] if agent_ids is None else list(dict.fromkeys(agent_ids))
+        return list(await asyncio.gather(*(one(i) for i in ids)))
+
     def configure_ai(self, agent_id: str, provider_id: str, model: str, temperature: float | None = None, max_tokens: int | None = None,
                      system_instructions: str | None = None) -> dict:
         from .agents import SEED

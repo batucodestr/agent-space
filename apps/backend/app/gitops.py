@@ -5,6 +5,7 @@ import subprocess
 from pathlib import Path
 
 from .core import READ, WRITE
+from .oshelp import NO_WINDOW
 
 # Hardened invocation: a malicious repo config must not be able to run code (fsmonitor, hooks, ext transports).
 BASE = ["git", "-c", "core.fsmonitor=false", "-c", "core.pager=cat", "-c", "core.hooksPath=/dev/null", "-c", "protocol.ext.allow=never"]
@@ -56,7 +57,7 @@ class Git:
 
     def _run(self, real: Path, args: list[str], check: bool = True) -> str:
         env = {**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}
-        r = subprocess.run([*BASE, "-C", str(real), *args], capture_output=True, text=True, timeout=30, env=env)
+        r = subprocess.run([*BASE, "-C", str(real), *args], capture_output=True, text=True, timeout=30, env=env, **NO_WINDOW)
         if check and r.returncode != 0:
             raise ValueError(r.stderr.strip() or f"git exited {r.returncode}")
         return r.stdout

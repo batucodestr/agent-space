@@ -31,6 +31,7 @@ from .core import EXECUTE, READ, WRITE, AccessDenied, Conflict, sensitive
 from .db import ChangeRow, RemoteRootRow, ServerRow
 from .events import Event
 from .files import MAX_READ, sha
+from .oshelp import NO_WINDOW
 from .gitops import BASE as GIT_BASE, BRANCH_FMT, LOG_FMT, MAX_DIFF, parse_branches, parse_log, parse_status
 
 FORBIDDEN_ROOTS = {"/", "/home", "/root", "/etc", "/usr", "/var", "/bin", "/sbin", "/boot", "/dev", "/proc", "/sys", "/lib", "/opt", "/tmp", "/srv", "/mnt"}
@@ -657,7 +658,7 @@ class Remote:
     @staticmethod
     def tailscale_peers() -> dict:
         try:
-            r = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=8)
+            r = subprocess.run(["tailscale", "status", "--json"], capture_output=True, text=True, timeout=8, **NO_WINDOW)
         except (FileNotFoundError, subprocess.TimeoutExpired):
             return {"available": False, "peers": []}
         if r.returncode != 0:

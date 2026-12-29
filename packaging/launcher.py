@@ -60,9 +60,48 @@ def running_instance(port: int) -> bool:
         return False
 
 
-def port_free(port: int) -> bool:
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-        return s.connect_ex(("127.0.0.1", port)) != 0
+def claim_port(port: int) -> socket.socket | None:
+    """Take the port before anything else is loaded. Only one copy can hold it, so impatient double-clicks never start a second
+    backend on the same database. None = another program (or another copy that is still starting) has it."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        if sys.platform.startswith("win"):
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)  # SO_REUSEADDR would let two programs share a port there
+        else:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)  # do not wait for old connections to expire after a restart
+        s.bind(("127.0.0.1", port))
+        s.listen(128)  # from here on a second bind fails on every system
+        return s
+    except OSError:
+        s.close()
+        return None
+
+
+REOPEN_AFTER = 10  # seconds
+
+
+def open_ui(port: int) -> bool:
+    """Open the UI in the browser, but not again if that just happened: starting the app five times in a row gives one tab, not five."""
+    stamp = home_dir() / "desktop.opened"
+    try:
+        if 0 <= time.time() - stamp.stat().st_mtime < REOPEN_AFTER:
+            return False
+    except OSError:
+        pass
+    stamp.touch()
+    token_file = home_dir() / "token"
+    tok = token_file.read_text().strip() if token_file.exists() else ""
+    webbrowser.open(f"http://127.0.0.1:{port}/#token={tok}")
+    return True
+
+
+def wait_running(port: int, seconds: float = 20) -> bool:
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        if running_instance(port):
+            return True
+        time.sleep(0.2)
+    return False
 
 
 def fail(msg: str) -> None:
@@ -88,12 +127,12 @@ def main() -> None:
     os.environ["AGENT_SPACE_PORT"] = str(port)
     os.environ.setdefault("AGENT_SPACE_STATIC", str(bundle_dir() / "frontend_dist"))
     os.environ["AGENT_SPACE_DESKTOP"] = "1"  # enables the token-protected "quit" endpoint used by the UI's Quit button
-    token_file = home_dir() / "token"
-    if running_instance(port):  # already running: just open it
-        tok = token_file.read_text().strip() if token_file.exists() else ""
-        webbrowser.open(f"http://127.0.0.1:{port}/#token={tok}")
-        return
-    if not port_free(port):
+    sock = claim_port(port)
+    if sock is None:
+        if wait_running(port):  # already running, or another copy is just starting: show that one
+            if os.environ.get("AGENT_SPACE_NO_BROWSER") != "1":
+                open_ui(port)
+            return
         fail(f"127.0.0.1:{port} başka bir program tarafından kullanılıyor. O programı kapatın ya da AGENT_SPACE_PORT ile başka bir port seçin.")
     if not (Path(os.environ["AGENT_SPACE_STATIC"]) / "index.html").is_file():
         fail("Paket bozuk: arayüz dosyaları bulunamadı. Uygulamayı yeniden indirin.")
@@ -107,13 +146,10 @@ def main() -> None:
         fail(f"Agent Space başlatılamadı: {e}")
 
     def open_browser() -> None:
-        for _ in range(100):
-            if running_instance(port):
-                tok = token_file.read_text().strip()
-                webbrowser.open(f"http://127.0.0.1:{port}/#token={tok}")
-                return
-            time.sleep(0.2)
-        log("server did not answer within 20 s")
+        if wait_running(port):
+            open_ui(port)
+        else:
+            log("server did not answer within 20 s")
 
     if os.environ.get("AGENT_SPACE_NO_BROWSER") != "1":  # set by the CI smoke test
         threading.Thread(target=open_browser, daemon=True).start()
@@ -123,7 +159,7 @@ def main() -> None:
     except Exception as e:
         fail(f"Agent Space başlatılamadı: {e}")
     app.state.quit = lambda: setattr(server, "should_exit", True)  # the UI's "Quit" button (token-protected endpoint)
-    server.run()
+    server.run(sockets=[sock])
     log("stopped")
 
 

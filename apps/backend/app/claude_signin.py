@@ -14,6 +14,8 @@ import sys
 import time
 from pathlib import Path
 
+from .oshelp import NO_WINDOW
+
 INSTALL = {
     "brew": "brew install anthropics/tap/ant",
     "curl": "curl -fsSL https://platform.claude.com/install/ant.sh | sh",
@@ -21,7 +23,7 @@ INSTALL = {
     "windows": "github.com/anthropics/anthropic-cli/releases › ant_<sürüm>_windows_amd64.zip içindeki ant.exe'yi PATH'teki bir klasöre koyun",
 }
 _EXTRA_PATHS = ["/opt/homebrew/bin", "/usr/local/bin", str(Path.home() / ".local/bin"), str(Path.home() / "go/bin"), str(Path.home() / ".ant/bin")]
-_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # Windows: no console flash from the packaged (windowless) app
+_login: dict = {"proc": None, "ts": 0.0}
 _cache: dict = {"ts": 0.0, "token": None}
 TOKEN_TTL = 120  # seconds we reuse a token before asking the CLI again (it is valid much longer and the CLI renews it)
 
@@ -51,7 +53,7 @@ def _run(args: list[str], timeout: float = 20) -> subprocess.CompletedProcess:
     if exe is None:
         raise FileNotFoundError("ant")
     return subprocess.run([exe, *args], capture_output=True, text=True, timeout=timeout, env=_env(), stdin=subprocess.DEVNULL,
-                          creationflags=_NO_WINDOW)
+                          **NO_WINDOW)
 
 
 def access_token(force: bool = False) -> str | None:
@@ -96,8 +98,14 @@ def start_login() -> dict:
     exe = ant_path()
     if exe is None:
         raise FileNotFoundError("ant")
-    subprocess.Popen([exe, "auth", "login"], env=_env(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
+    old = _login["proc"]
+    if old is not None and old.poll() is None:
+        if time.monotonic() - _login["ts"] < 15:  # its browser page is only just opening: a second click must not open another one
+            return dict(started=True)
+        old.terminate()  # the user closed that page and wants a new one
+    _login["proc"] = subprocess.Popen([exe, "auth", "login"], env=_env(), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True, **NO_WINDOW)
+    _login["ts"] = time.monotonic()
     _cache.update(ts=0.0, token=None)
     return dict(started=True)
 

@@ -119,6 +119,14 @@ class AgentAIIn(BaseModel):
     system_instructions: str | None = None
 
 
+class AgentAIBulkIn(BaseModel):
+    provider_id: str
+    model: str
+    temperature: float | None = None
+    max_tokens: int | None = None
+    agent_ids: list[str] | None = None  # None = every agent
+
+
 class DispatchIn(BaseModel):
     text: str
     project_id: str | None = None
@@ -405,6 +413,11 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
     @app.put("/api/agents/{aid}/ai")
     def agent_ai(aid: str, b: AgentAIIn) -> dict:
         return svc.runner.configure_ai(aid, b.provider_id, b.model, b.temperature, b.max_tokens, b.system_instructions)
+
+    @app.put("/api/agents/ai/bulk")
+    async def agents_ai_bulk(b: AgentAIBulkIn) -> dict:
+        res = await svc.runner.configure_many(b.agent_ids, b.provider_id, b.model, b.temperature, b.max_tokens)
+        return dict(results=res, verified=sum(r["verified"] for r in res), failed=sum(not r["verified"] for r in res))
 
     # ---- usage, budget, diagnostics, secret vault ---------------------------------------
     @app.get("/api/usage")

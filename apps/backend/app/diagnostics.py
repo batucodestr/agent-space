@@ -12,12 +12,12 @@ import sys
 
 from sqlalchemy import text
 
-from .oshelp import owner_only
+from .oshelp import NO_WINDOW, owner_only
 
 
 def _run(cmd: list[str], timeout: float = 5) -> str | None:
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, **NO_WINDOW)
         out = (r.stdout or r.stderr).strip().splitlines()
         return out[0] if out else ""
     except Exception:
@@ -50,7 +50,7 @@ async def run(svc) -> list[dict]:
     ff = svc.content._ffmpeg()
     if ff:
         try:
-            allf = subprocess.run([ff, "-hide_banner", "-filters"], capture_output=True, text=True, timeout=10).stdout
+            allf = subprocess.run([ff, "-hide_banner", "-filters"], capture_output=True, text=True, timeout=10, **NO_WINDOW).stdout
         except Exception:
             allf = ""
         zoom, subs = bool(re.search(r"\bzoompan\b", allf)), bool(re.search(r"\bsubtitles\b", allf))
