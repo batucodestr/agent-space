@@ -2,7 +2,11 @@
 
 Kendi bilgisayarınızda çalışan yerel AI ajan ofisi. Claude hesabınızla anahtarsız giriş yapın ya da kendi API anahtarınızı (OpenAI, Gemini, Anthropic, OpenRouter) kullanın.
 
-![Agent Space ofisi](https://raw.githubusercontent.com/batucodestr/agent-space/v1.6.0/docs/images/ofis.jpg)
+![Agent Space ofisi](https://raw.githubusercontent.com/batucodestr/agent-space/v1.7.0/docs/images/ofis.jpg)
+
+### 1.7.0 ile gelenler
+- **Montajdan MP4, indirilen paketlerde de:** ilk dışa aktarmada **Video motorunu indir** düğmesine basın, motor bir kez insin; sonra videolar internet olmadan bu bilgisayarda oluşturulur.
+- **Linux düzeltmesi:** kaynaktan çalıştırırken Chrome'un MP4 sırasında açılırken çökmesi giderildi.
 
 ### 1.6.0 ile gelenler
 - **3D ofis:** ajanlar masalarında çalışır, boşta olanlar dinlenir; her ekip binada kendi katında. **Ofise gir** ile içeride yürüyebilirsiniz. Hareketler gerçek görevlerden gelir.

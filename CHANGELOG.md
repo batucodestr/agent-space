@@ -2,7 +2,7 @@
 
 Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
-## [Yayımlanmadı]
+## [1.7.0] - 2027-01-02
 **Montajdan MP4, indirilen paketlerde de**
 - Dışa aktarma penceresi video motorunu bir kez indirir (Node.js ve Remotion kodlayıcısı, yaklaşık 35-50 MB); özetler doğrulanır, indirme yarıda bırakılabilir ve yeniden denenebilir.
 - macOS, Windows ve Linux paketlerinin sınaması artık motoru indirip gerçek bir MP4 üretiyor.

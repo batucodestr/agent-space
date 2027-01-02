@@ -44,5 +44,5 @@ else:
     coll = COLLECT(exe, a.binaries, a.datas, name="agent-space", upx=False)
     if sys.platform == "darwin":
         app = BUNDLE(coll, name=f"{NAME}.app", icon=str(ICONS / "agent-space.icns"), bundle_identifier="com.batucodes.agentspace",
-                     info_plist={"CFBundleShortVersionString": "1.6.0", "CFBundleVersion": "1.6.0", "LSUIElement": True,
+                     info_plist={"CFBundleShortVersionString": "1.7.0", "CFBundleVersion": "1.7.0", "LSUIElement": True,
                                  "NSHumanReadableCopyright": "Agent Space", "LSMinimumSystemVersion": "12.0"})
