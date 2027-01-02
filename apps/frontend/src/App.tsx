@@ -6,6 +6,7 @@ import { Sidebar, Topbar } from "./ui/Shell";
 import { FirstRunBanner } from "./ui/AIProviders";
 import { Boundary } from "./ui/Boundary";
 import { Logo } from "./ui/Logo";
+import Palette from "./ui/Palette";
 import { input, primary } from "./ui/kit";
 import { useT } from "./i18n";
 
@@ -65,6 +66,7 @@ export default function App() {
   if (!authed) return <TokenGate />;
   return (
     <div className="shell">
+      <Palette />
       <Sidebar open={menu} close={() => setMenu(false)} />
       <div className="main">
         <Topbar openMenu={() => setMenu(true)} />

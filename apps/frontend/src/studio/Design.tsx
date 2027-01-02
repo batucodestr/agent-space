@@ -1,15 +1,12 @@
 /** The design menu: montage and photo editor, one at a time or next to each other. Both keep their work when the person leaves the page. */
 import { useEffect } from "react";
-import { create } from "zustand";
 import type { Media } from "./media";
 import Photo from "./photo/Photo";
 import * as E from "./photo/engine";
+import { showTab as show, useDesign } from "./tab";
 import Montage from "./video/Montage";
 import { receive, useMontage } from "./video/store";
 
-type Tab = "montage" | "photo" | "both";
-const useDesign = create<{ tab: Tab; from: string | null }>(() => ({ tab: (["montage", "photo", "both"] as Tab[]).find((t) => t === localStorage.getItem("design-tab")) ?? "montage", from: null }));
-const show = (tab: Tab) => { localStorage.setItem("design-tab", tab); useDesign.setState({ tab }); };
 const ask = (e: BeforeUnloadEvent) => { if (useMontage.getState().dirty || E.usePhoto.getState().dirty) e.preventDefault(); };
 addEventListener("beforeunload", ask);
 

@@ -56,6 +56,7 @@ export function Topbar({ openMenu }: { openMenu: () => void }) {
       <button className="menu-btn" onClick={openMenu} aria-label="Menüyü aç"><Icon name="menu" size={20} /></button>
       <div><h1>{t.label}</h1><div className="sub">{t.sub}</div></div>
       <span style={{ flex: 1 }} />
+      <button className="chip pal-btn" onClick={() => dispatchEvent(new Event("palette"))} aria-label={tr("palette.title")}><Icon name="search" size={14} /><kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd></button>
       <ModeChip />
       <span className={"chip " + (connected ? "ok" : "err")}><span className={"dot " + (connected ? "ok" : "err")} />{connected ? "Canlı" : "Çevrimdışı"}</span>
     </header>

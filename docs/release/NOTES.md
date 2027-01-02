@@ -2,13 +2,18 @@
 
 Kendi bilgisayarınızda çalışan yerel AI ajan ofisi. Claude hesabınızla anahtarsız giriş yapın ya da kendi API anahtarınızı (OpenAI, Gemini, Anthropic, OpenRouter) kullanın.
 
-### Öne çıkanlar
-- **Orkestratör öncelikli ofis sohbeti:** görevi doğal dille yazın; CEO / Orkestratör işi bölüp ekibe dağıtır. Mesajda geçen klasör ("deneme klasörüne …") bulunur ya da oluşturulur, onayınızla proje eklenir ve görev başlar.
-- **İki çalışma modu:** *İzinli* modda her riskli adım onayınızı bekler; *Tam otomatik* modda iş sohbetten sonuca kadar kendiliğinden akar, silme ve yayınlama gibi korumalı işlemler yine size sorulur.
-- **Kendini toparlayan ajanlar:** geçici sağlayıcı hataları yeniden denenir; engellenen ajan nedenini söyler ve tek tıkla açılır.
-- **16 entegrasyon:** Slack, Discord, Microsoft Teams, Telegram, ntfy, e-posta (SMTP), GitHub, GitLab, Linear, Jira, Notion, Tavily ve Brave web araması, web sayfası okuyucu, giden ve gelen webhook. Dışarıya gönderen ajan işlemleri varsayılan olarak onayınızı bekler.
-- **Claude hesabıyla giriş, kurulumsuz:** Ayarlar › AI Sağlayıcıları'nda **Claude ile giriş yap**'a basın, tarayıcıda hesabınıza girin, bitti. Anthropic'in resmi `ant` aracı uygulamanın içinde gelir; API anahtarı kopyalamanız ya da ek bir şey kurmanız gerekmez.
-- Pixel-art canlı ofis, proje/dosya/terminal yönetimi, SSH/VPS, İçerik Stüdyosu, kullanım ve bütçe takibi, işletim sistemi anahtar kasası.
+![Agent Space ofisi](https://raw.githubusercontent.com/batucodestr/agent-space/v1.6.0/docs/images/ofis.jpg)
+
+### 1.6.0 ile gelenler
+- **3D ofis:** ajanlar masalarında çalışır, boşta olanlar dinlenir; her ekip binada kendi katında. **Ofise gir** ile içeride yürüyebilirsiniz. Hareketler gerçek görevlerden gelir.
+- **Tasarım › Montaj:** Remotion ile canlı önizlemeli, çok katmanlı video düzenleme.
+- **Tasarım › Fotoğraf:** katman, maske, seçim, fırça, klon damgası, metin, renk ayarları ve filtreler. Montajla yan yana açılır, medya ortaktır.
+- **Akışlar:** web sayfası, YouTube altyazısı, araştırma, AI ve ofis ajanı adımlarını bağlayıp sırayla çalıştırın.
+- **Ctrl/⌘ + K** ile hızlı geçiş ve bütün ekranlarda yeni görünüm.
+
+### Bilmeniz gerekenler
+- **MP4 çıktısı bu paketlerde yok**, şimdilik yalnızca kaynaktan çalıştırılan sürümde var. Paketlerde montajı hazırlar, oynatır ve kaydedersiniz; fotoğraf çıktısı (PNG, JPG, WebP) çalışır.
+- Montaj Remotion kullanır: bireyler, en çok 3 çalışanı olan şirketler ve kâr amacı gütmeyen kurumlar için ücretsizdir; daha büyük şirketlere [şirket lisansı](https://www.remotion.dev/docs/license) gerekir.
 
 **İndirme:**
 - macOS Apple Silicon: `Agent-Space-macOS.dmg` · macOS Intel: `Agent-Space-macOS-Intel.dmg`

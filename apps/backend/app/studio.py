@@ -9,7 +9,6 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import mimetypes
 import os
 import re
 import shutil
@@ -282,8 +281,3 @@ class Studio:
         if not p.is_file():
             raise FileNotFoundError(did)
         return p
-
-
-def download_name(name: str, path: Path) -> str:
-    stem = re.sub(r"[^\w\- ]", "_", Path(name).stem)[:80] or "medya"
-    return stem + (path.suffix or mimetypes.guess_extension("application/octet-stream") or "")

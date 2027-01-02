@@ -2,6 +2,29 @@
 
 Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 
+## [1.6.0] - 2027-01-02
+Yeni ofis, yeni görünüm ve iki yeni menü: **Tasarım** ve **Akışlar**.
+
+**3D ofis**
+- Pixel-art ofisin yerini 3D ofis aldı: ajanlar masalarına geçer, boşta olanlar dinlenme alanına gider, onay bekleyen iş "Sıra sizde" listesinde görünür. Hareketler yine yalnızca gerçek görev olaylarından gelir.
+- Bina görünümü: her ekip kendi katında. **Ofise gir** ile içeride yürünebilir.
+- Bütün ekranlar ofisle aynı koyu, yeşil vurgulu görünüme geçti; telefon ekranları da elden geçti.
+
+**Tasarım: montaj**
+- Remotion ile canlı önizleme, çok katmanlı zaman çizelgesi, geçişler, metin, ses, hız ve renk ayarı; 9:16, 16:9, 1:1 ve 4:5.
+- MP4 çıktısı bu bilgisayarda üretilir. Şimdilik yalnızca kaynaktan çalıştırılan sürümde vardır; indirilen paket nedenini söyler.
+
+**Tasarım: fotoğraf**
+- Katman, karışım modu, maske, seçim araçları, fırça, silgi, klon damgası, metin, şekil, kırpma, renk ayarları ve filtreler; PNG, JPG, WebP çıktısı.
+- İki pencere yan yana açılır, medya kitaplığı ortaktır: videodan kare alınıp düzenlenir ve montaja geri konur.
+
+**Akışlar**
+- Metin, AI, web araması, araştırma, web sayfası, YouTube altyazısı ve ofis ajanı adımları bağlanıp sırayla çalıştırılır; akışlar kaydedilir.
+
+**Diğer**
+- Ctrl/⌘ + K ile her ekrana, ajana ve projeye hızlı geçiş.
+- Kaynaktan çalıştıranlar güncellemeden sonra `bash scripts/setup-mac.sh` komutunu bir kez yeniden çalıştırmalıdır (yeni bağımlılıklar).
+
 ## [1.5.0] - 2026-12-29
 Hata düzeltme ve iyileştirme sürümü.
 

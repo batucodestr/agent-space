@@ -4,7 +4,7 @@ import { api, post } from "../../api";
 import { Err } from "../../ui/kit";
 import DocBar from "../DocBar";
 import { saveBlob, useMedia, type Media } from "../media";
-import { FONTS } from "../photo/engine";
+import { FONTS, usePhoto } from "../photo/engine";
 import { Montage as View, type Links } from "./Composition";
 import * as S from "./store";
 import { useMontage } from "./store";
@@ -117,7 +117,13 @@ export default function MontagePanel({ toPhoto, frameToPhoto }: { toPhoto?: (m: 
   const seek = (f: number) => { const n = Math.max(0, Math.min(T.length(useMontage.getState().p) - 1, Math.round(f))); useMontage.setState({ frame: n }); player.current?.seekTo(n); };
   useEffect(() => { const t = setInterval(() => setPlaying(!!player.current?.isPlaying()), 200); return () => clearInterval(t); }, []);
   useEffect(() => { if (player.current && Math.abs(player.current.getCurrentFrame() - s.frame) > 1 && !player.current.isPlaying()) player.current.seekTo(s.frame); }, [p]);
-  const grabFrame = async () => { setBusy(true); try { let j = await post<Job>("/api/studio/render", { project: p, mode: "still", frame: s.frame, quality: "high", name: `${s.name} kare` }); while (j.status === "queued" || j.status === "running") { await new Promise((r) => setTimeout(r, 400)); j = await api<Job>(`/api/studio/render/${j.id}`); } if (!j.media) throw new Error(j.error ?? "Kare alınamadı"); useMedia.getState().load(); frameToPhoto!(await (await fetch(j.media.url)).blob(), j.media.name); } catch (e: any) { s.set({ msg: e.message }); } finally { setBusy(false); } };
+  /** Without the renderer (packaged app) the plain picture of the video under the playhead is taken instead. */
+  const rawFrame = async () => {
+    const top = p.tracks.filter((t) => t.kind === "visual" && !t.hidden).reverse().flatMap((t) => p.clips.filter((c) => c.track === t.id && c.type === "video" && s.frame >= c.from && s.frame < T.end(c)))[0]; const url = top?.mediaId && media[top.mediaId]?.url; if (!url) throw new Error("Oynatma çizgisinin altında video yok.");
+    const want = (top.trim + (s.frame - top.from) * top.speed) / p.fps; const v = [...root.current!.querySelectorAll<HTMLVideoElement>(".mprev video")].filter((x) => x.src.includes(url) && x.videoWidth).sort((a, b) => Math.abs(a.currentTime - want) - Math.abs(b.currentTime - want))[0]; if (!v) throw new Error("Video henüz yüklenmedi, birazdan yeniden deneyin.");
+    const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext("2d")!.drawImage(v, 0, 0); const b = await new Promise<Blob | null>((ok) => c.toBlob(ok)); if (!b) throw new Error("Kare alınamadı"); frameToPhoto!(b, `${s.name} kare`); usePhoto.setState({ msg: "Videonun ham karesi alındı; metin ve efektler dahil değil." });
+  };
+  const grabFrame = async () => { setBusy(true); try { if (!(await api("/api/studio/render/status")).ready) return await rawFrame(); let j = await post<Job>("/api/studio/render", { project: p, mode: "still", frame: s.frame, quality: "high", name: `${s.name} kare` }); while (j.status === "queued" || j.status === "running") { await new Promise((r) => setTimeout(r, 400)); j = await api<Job>(`/api/studio/render/${j.id}`); } if (!j.media) throw new Error(j.error ?? "Kare alınamadı"); useMedia.getState().load(); frameToPhoto!(await (await fetch(j.media.url)).blob(), j.media.name); } catch (e: any) { s.set({ msg: e.message }); } finally { setBusy(false); } };
   const key = (e: React.KeyboardEvent) => {
     const t = e.target as HTMLElement; if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && (t as HTMLInputElement).type !== "range") return; if (t.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return; const mod = e.metaKey || e.ctrlKey; const k = e.key.toLowerCase(); let hit = true;
     if (mod && k === "z") e.shiftKey ? s.redo() : s.undo(); else if (mod && k === "y") s.redo(); else if (mod && k === "s") S.save().then(() => s.set({ msg: "Kaydedildi" })).catch((x) => s.set({ msg: x.message })); else if (mod && k === "d") { if (s.sel) { const r = T.duplicate(p, s.sel); s.commit(r.p); s.set({ sel: r.id }); } } else if (mod) hit = false;

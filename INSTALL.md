@@ -47,6 +47,7 @@ Anahtarları işletim sistemi kasasında tutmak için Secret Service gerekir (GN
 6. **Sistem Tanılama** her şeyi tek tıkla kontrol eder (salt okunur).
 
 ## İsteğe bağlı bileşenler
+- **Montajdan MP4 çıktısı:** şimdilik yalnızca kaynaktan kurulumda. Node.js 20+ ve kurulu Google Chrome (ya da Chromium, Edge) kullanılır; ek indirme yapılmaz. Tarayıcı başka yerdeyse yolunu `AGENT_SPACE_CHROME` ile verin.
 - **FFmpeg** (yalnızca İçerik Stüdyosu videosu): macOS `brew install ffmpeg` (altyazıyı görüntüye gömmek için libass'lı derleme: `brew tap homebrew-ffmpeg/ffmpeg && brew install homebrew-ffmpeg/ffmpeg/ffmpeg`), Windows `winget install ffmpeg`, Linux `sudo apt install ffmpeg`. libass yoksa altyazı videoya ayrı seçilebilir iz olarak eklenir.
 - **Piper TTS** (seslendirme): Ayarlar'da yapılandırılır; ses modelinin lisansını kendiniz kabul etmelisiniz.
 
@@ -60,3 +61,4 @@ Python 3.10+, Node.js 20+, pnpm. Proje klasörünü iCloud/OneDrive ile eşitlen
 bash scripts/setup-mac.sh   # macOS; Linux'ta da çalışır
 bash scripts/start.sh       # http://127.0.0.1:8787
 ```
+Yeni sürüme geçince (`git pull`) iki komutu da yeniden çalıştırın; ilki yeni bağımlılıkları kurar.

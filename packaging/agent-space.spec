@@ -23,7 +23,9 @@ a = Analysis(
     [str(ROOT / "packaging" / "launcher.py")],
     pathex=[str(BACKEND)],
     binaries=[(str(ANT_EXE), "ant")],
-    datas=[(str(UI), "frontend_dist"), (str(ANT / "LICENSE"), "ant"), (str(ANT / "LICENSE-MIT"), "ant")],
+    datas=[(str(UI), "frontend_dist"), (str(ANT / "LICENSE"), "ant"), (str(ANT / "LICENSE-MIT"), "ant"),
+           (str(ROOT / "THIRD_PARTY_NOTICES.md"), "licenses"), (str(ROOT / "LICENSE"), "licenses"),
+           (str(ROOT / "apps" / "frontend" / "src" / "office3d" / "LICENSE"), "licenses/agent-office-3d")],
     hiddenimports=hidden,
     excludes=["tkinter", "pytest", "psycopg", "psycopg_binary", "IPython"],  # desktop build uses SQLite; PostgreSQL is for source installs
     noarchive=False,
@@ -39,5 +41,5 @@ else:
     coll = COLLECT(exe, a.binaries, a.datas, name="agent-space", upx=False)
     if sys.platform == "darwin":
         app = BUNDLE(coll, name=f"{NAME}.app", icon=str(ICONS / "agent-space.icns"), bundle_identifier="com.batucodes.agentspace",
-                     info_plist={"CFBundleShortVersionString": "1.5.0", "CFBundleVersion": "1.5.0", "LSUIElement": True,
+                     info_plist={"CFBundleShortVersionString": "1.6.0", "CFBundleVersion": "1.6.0", "LSUIElement": True,
                                  "NSHumanReadableCopyright": "Agent Space", "LSMinimumSystemVersion": "12.0"})

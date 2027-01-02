@@ -275,7 +275,7 @@ button.stat { cursor: pointer; }
 .palette > button i { width: 8px; height: 8px; border-radius: 3px; margin-top: 5px; flex: none; } .palette b { display: block; font-size: 13px; } .palette small { color: var(--text-3); font-size: 11.5px; line-height: 1.4; display: block; }
 @media (hover: hover) { .palette > button:hover { background: var(--surface-2); } }
 .palette .more { border: 1px dashed var(--border-strong); color: var(--text-2); font-size: 12px; margin-top: 6px; }
-.insp { width: 300px; flex: none; overflow: auto; border-left: 1px solid var(--border); background: var(--bg-elev); padding: 14px; display: grid; gap: 12px; align-content: start; }
+.insp { width: 300px; flex: none; overflow: auto; border-left: 1px solid var(--border); background: var(--bg-elev); padding: 14px; display: grid; gap: 12px; align-content: start; grid-auto-rows: max-content; }
 .insp .hint { margin: 0; font-size: 12.5px; color: var(--text-3); }
 .fld { display: grid; gap: 5px; font-size: 12.5px; min-width: 0; } .fld > span { color: var(--text-2); } .fld small { color: var(--text-3); font-size: 11.5px; }
 .fld input:not([type=range], [type=checkbox], [type=color]), .fld select, .fld textarea { width: 100%; background: var(--bg); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 7px 9px; font: inherit; font-size: 13px; color: var(--text); min-width: 0; } .fld textarea { resize: vertical; line-height: 1.5; }
@@ -287,7 +287,7 @@ button.stat { cursor: pointer; }
 .fnode { width: 232px; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius); font-size: 12.5px; }
 .fnode.sel { border-color: var(--k); } .fnode.running { border-color: var(--screen); } .fnode.failed { border-color: var(--err); }
 .fnode header { display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-bottom: 1px solid var(--border); } .fnode header svg { color: var(--k); flex: none; } .fnode header b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fnode p { margin: 0; padding: 9px 11px; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.fnode p { margin: 9px 11px; padding: 0; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .fnode .react-flow__handle { width: 11px; height: 11px; background: var(--bg); border: 2px solid var(--k); }
 .fst { font: 10.5px var(--mono); color: var(--text-3); white-space: nowrap; } .fst.running { color: var(--screen); } .fst.done { color: var(--ok); } .fst.failed { color: var(--err); }
 .fstart { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 20px; text-align: center; pointer-events: none; }
@@ -336,7 +336,18 @@ button.stat { cursor: pointer; }
 .mhead-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--accent); z-index: 4; pointer-events: none; }
 .mname { min-height: 20px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .montage progress { width: 100%; accent-color: var(--accent); } .fld input[type=color], .chk input[type=color] { width: 100%; height: 32px; padding: 2px; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--bg); } .chk input[type=color] { width: 40px; height: 24px; }
 @container (max-width: 760px) { .mlib { width: 128px; } .mlib .mitem img, .mlib .mitem video, .mau { width: 30px; height: 26px; } .pinsp { width: 200px; padding: 10px; } .pinsp .seg button { padding: 3px 7px; } .mitem span { max-width: 74px; } .docbar > input { width: 92px; } .docbar .sbtn { padding: 6px 8px; } .docbar, .docact { gap: 5px; } .pinsp .two { grid-template-columns: 1fr; } }
-@media (max-width: 760px) { .dpanes.both { flex-direction: column; overflow-y: auto; } .dpanes.both > .studio { flex: none; height: 90vh; } .dpanes.both > .studio + .studio { border-left: 0; border-top: 2px solid var(--border-strong); } .mlib { width: 110px; } .pinsp { width: auto; } }
+@media (max-width: 760px) { .dpanes.both { flex-direction: column; overflow-y: auto; } .dpanes.both > .studio { flex: none; height: 90vh; } .dpanes.both > .studio + .studio { border-left: 0; border-top: 2px solid var(--border-strong); } .pinsp { width: auto; }
+  /* phones: picture first, then the tools, then the settings, in one scrolling column */
+  .montage, .photo { overflow-y: auto; } .montage > *, .photo > * { flex: none; } .montage .studio-body, .photo .studio-body { display: contents; }
+  .montage .mlib { order: 1; width: auto; display: flex; align-items: center; gap: 6px; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); padding: 8px; } .mlib > * { flex: none; } .mlib .mitem span { max-width: 90px; } .montage .mprev { order: 2; height: 42vh; flex: none; } .mbar { order: 3; } .mtl { order: 4; flex: none; height: 200px; }
+  .photo .ptools { order: 1; width: auto; display: flex; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); } .ptools > * { flex: none; } .photo .pstage { order: 2; height: 52vh; flex: none; }
+  .montage .insp, .photo .insp { order: 5; position: static; max-height: none; border-left: 0; } .docbar { order: 0; } }
+
+/* ---- command palette ---- */
+.pal { width: min(560px, calc(100vw - 32px)); margin: 12vh auto auto; padding: 0; border: 1px solid var(--border-strong); border-radius: 14px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); overflow: hidden; } .pal::backdrop { background: rgba(0, 0, 0, 0.55); }
+.pal input { width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font-size: 16px; padding: 15px 18px; outline: none; } .pal [role=listbox] { max-height: 50vh; overflow-y: auto; padding: 6px; display: grid; }
+.pal [role=option] { display: flex; align-items: center; gap: 11px; background: none; border: 0; border-radius: 8px; padding: 9px 12px; text-align: left; cursor: pointer; font-size: 13.5px; color: var(--text); } .pal [role=option] span { flex: 1; } .pal [role=option] small { color: var(--text-3); } .pal [role=option][aria-selected=true] { background: var(--accent-bg); }
+.pal-btn { cursor: pointer; gap: 7px; } .pal-btn kbd { font: 11px var(--mono); color: var(--text-2); } @media (max-width: 640px) { .pal-btn kbd { display: none; } }
 
 /* ---- agent panel ---- */
 .agent-panel { width: 340px; flex: none; background: var(--bg-elev); box-shadow: -18px 0 40px -20px rgba(0, 0, 0, 0.9); border-left: 1px solid var(--border); overflow: auto; display: flex; flex-direction: column; z-index: 20; }
