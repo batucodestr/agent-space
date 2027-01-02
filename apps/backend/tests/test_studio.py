@@ -3,7 +3,9 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 import pytest
 
@@ -96,8 +98,9 @@ def test_documents_roundtrip_with_a_body(env):
 
 # ---- render job
 FAKE = '''
-import json, shutil, sys, time
+import json, os, pathlib, shutil, sys, time
 job = json.load(open(sys.argv[2]))
+pathlib.Path(job["project"]["copy"] + ".tmpdir").write_text(os.environ["TMPDIR"])
 print(json.dumps({"progress": 0.5}), flush=True)
 if job["project"].get("boom"): print(json.dumps({"error": "sahne cizilemedi"})); sys.exit(1)
 if job["project"].get("slow"): time.sleep(60)
@@ -144,6 +147,8 @@ def test_render_result_joins_the_library_and_failures_say_why(rend):
     j = wait(rend, j["id"], lambda j: j["finished"])
     assert j["status"] == "done", j["error"]
     assert j["media"]["source"] == "frame" and j["media"]["width"] == 64
+    used = Path((rend.tmp / "src.png.tmpdir").read_text())  # Chrome aborts on Linux when its socket path passes 107 characters
+    assert len(f"{used}/com.google.Chrome.XXXXXX/SingletonSocket") <= 107 and used.parent == Path(tempfile.gettempdir()) and not used.exists()
     bad = rend.c.post("/api/studio/render", json=dict(project=dict(p, boom=True))).json()
     bad = wait(rend, bad["id"], lambda j: j["finished"])
     assert bad["status"] == "failed" and "sahne cizilemedi" in bad["error"]

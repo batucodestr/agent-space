@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -147,14 +148,17 @@ class StudioRender:
         j = self.jobs[jid]
         self._lock = self._lock or asyncio.Lock()
         work = self.svc.studio.dir / "work" / jid
+        tmp = None
         try:
             async with self._lock:
                 j["status"] = "running"
                 work.mkdir(parents=True, mode=0o700)
+                # Chrome opens a Unix socket in its temporary folder and aborts when that path passes 107 characters: not inside `work`
+                tmp = Path(tempfile.mkdtemp(prefix="as-"))
                 out = work / ("out.mp4" if job["mode"] == "video" else "out.png")
                 spec = work / "job.json"
                 spec.write_text(json.dumps(dict(job, out=str(out))))
-                await self._node(j, spec, work)
+                await self._node(j, spec, tmp)
                 if not out.is_file():
                     raise RuntimeError("Remotion bitti ama çıktı dosyası oluşmadı")
                 ext, src = (".mp4", "render") if job["mode"] == "video" else (".png", "frame")
@@ -171,12 +175,14 @@ class StudioRender:
             j["finished"] = time.time()
             self.tasks.pop(jid, None)
             shutil.rmtree(work, ignore_errors=True)
+            if tmp:
+                shutil.rmtree(tmp, ignore_errors=True)
 
-    async def _node(self, j: dict, spec: Path, work: Path) -> None:
+    async def _node(self, j: dict, spec: Path, tmp: Path) -> None:
         p = await asyncio.create_subprocess_exec(self._node_bin(), str(self.script), str(spec), stdin=asyncio.subprocess.DEVNULL,
                                                  stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, cwd=self.script.parent, limit=2**20,
                                                  env={**self.svc.content._env(), **{k: os.environ[k] for k in WIN_ENV if k in os.environ},
-                                                      "TMPDIR": str(work), "TEMP": str(work), "TMP": str(work)}, start_new_session=os.name != "nt", **NO_WINDOW)
+                                                      "TMPDIR": str(tmp), "TEMP": str(tmp), "TMP": str(tmp)}, start_new_session=os.name != "nt", **NO_WINDOW)
         tail: list[str] = []
         err = None
         try:

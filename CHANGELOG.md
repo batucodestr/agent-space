@@ -7,6 +7,7 @@ Sürümleme: [SemVer](https://semver.org/lang/tr/) (v1.0.0, v1.0.1, v1.1.0 …).
 - Dışa aktarma penceresi video motorunu bir kez indirir (Node.js ve Remotion kodlayıcısı, yaklaşık 35-50 MB); özetler doğrulanır, indirme yarıda bırakılabilir ve yeniden denenebilir.
 - macOS, Windows ve Linux paketlerinin sınaması artık motoru indirip gerçek bir MP4 üretiyor.
 - Mac'te MP4 için macOS 15 ya da üstü gerekir; daha eskisinde uygulama bunu indirmeden önce söyler.
+- Düzeltme: Linux'ta kaynaktan çalıştırırken Chrome, geçici klasörünün yolu uzun olduğu için açılırken çökebiliyordu.
 - Linux'ta kurulu Microsoft Edge de çizim için kullanılabilir.
 
 ## [1.6.0] - 2027-01-02

@@ -26,4 +26,7 @@ try {
   if (job.mode === "still") await renderStill({ ...shared, composition, output: job.out, frame: Math.min(job.frame, composition.durationInFrames - 1), imageFormat: "png" });
   else await renderMedia({ ...shared, composition, codec: "h264", outputLocation: job.out, crf: job.quality === "draft" ? 28 : 18, x264Preset: job.quality === "draft" ? "veryfast" : "medium", scale: job.quality === "draft" ? 0.5 : 1, pixelFormat: "yuv420p", audioBitrate: "192k", onProgress: ({ progress }) => say({ progress: 0.1 + progress * 0.89 }) });
   process.exit(0);
-} catch (e) { say({ error: String(e?.message ?? e).slice(0, 600) }); process.exit(1); }
+} catch (e) {
+  const m = String(e?.message ?? e); const fatal = m.match(/FATAL:[^\n]*/)?.[0]; // a browser that dies at start says why on one line, far below the stack
+  say({ error: (fatal ? `${m.split("\n")[0]} ${fatal}` : m).slice(0, 600) }); process.exit(1);
+}
