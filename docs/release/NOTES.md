@@ -12,7 +12,7 @@ Kendi bilgisayarınızda çalışan yerel AI ajan ofisi. Claude hesabınızla an
 - **Ctrl/⌘ + K** ile hızlı geçiş ve bütün ekranlarda yeni görünüm.
 
 ### Bilmeniz gerekenler
-- **MP4 çıktısı bu paketlerde yok**, şimdilik yalnızca kaynaktan çalıştırılan sürümde var. Paketlerde montajı hazırlar, oynatır ve kaydedersiniz; fotoğraf çıktısı (PNG, JPG, WebP) çalışır.
+- **MP4 çıktısı** için Google Chrome, Chromium ya da Microsoft Edge kurulu olmalı; Mac'te ayrıca macOS 15 ya da üstü gerekir. İlk dışa aktarmada **Video motorunu indir** düğmesi Node.js ve Remotion kodlayıcısını resmi kaynaklarından bir kez indirir (yaklaşık 35-50 MB, özetleri doğrulanır).
 - Montaj Remotion kullanır: bireyler, en çok 3 çalışanı olan şirketler ve kâr amacı gütmeyen kurumlar için ücretsizdir; daha büyük şirketlere [şirket lisansı](https://www.remotion.dev/docs/license) gerekir.
 
 **İndirme:**

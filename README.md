@@ -91,7 +91,7 @@ Ayrıntı: [SECURITY.md](SECURITY.md)
 
 ## Bilmeniz gerekenler
 
-- **MP4 çıktısı şimdilik yalnızca kaynaktan çalıştırılan sürümde vardır.** Node.js 20+ ile Google Chrome (ya da Chromium, Edge) ister. İndirilen pakette montajı hazırlar, oynatır ve kaydedersiniz; dışa aktarma penceresi nedenini söyler. Fotoğraf çıktısı her sürümde çalışır.
+- **MP4 çıktısı kurulu bir tarayıcı ister:** Google Chrome, Chromium ya da Microsoft Edge (Mac'te ayrıca macOS 15 ya da üstü). İndirilen pakette ilk dışa aktarmada **Video motorunu indir** düğmesi çıkar; Node.js ve Remotion kodlayıcısı resmi kaynaklarından bir kez iner (yaklaşık 35-50 MB) ve özetleri doğrulanır. Kaynaktan çalıştırırken Node.js 20+ yeterlidir. Video bu bilgisayarda oluşturulur.
 - Fotoğraf penceresi PSD açmaz ve yapay zekâ ile doldurma yapmaz.
 - Web araması ve araştırma adımları için Tavily ya da Brave anahtarı gerekir.
 - İçerik Stüdyosu videosu durağan görsellerden yapılır; yapay zekâ videosu değildir.

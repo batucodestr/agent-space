@@ -33,11 +33,20 @@ Agent Space logosu (`apps/frontend/public/logo.svg` ve ondan üretilen simgeler)
 | postprocessing | Zlib |
 | youtube-transcript-api | MIT |
 | defusedxml | PSF License |
-| Remotion (remotion, @remotion/player; kaynaktan MP4 için @remotion/renderer ve @remotion/bundler) | Remotion License (aşağıya bakın) |
+| Remotion (remotion, @remotion/player, @remotion/renderer; kaynak kurulumunda ayrıca @remotion/bundler) | Remotion License (aşağıya bakın) |
+| MP4 çizim kodunun içindekiler: @remotion/streaming, @remotion/licensing, ws, execa, cross-spawn, get-stream, is-stream, merge-stream, mimic-fn, npm-run-path, onetime, path-key, shebang-command, shebang-regex, strip-final-newline | MIT |
+| human-signals | Apache-2.0 |
+| source-map | BSD-3-Clause |
+| isexe, which, signal-exit | ISC |
 | psycopg (yalnızca kaynak kurulumunda PostgreSQL için; masaüstü paketinde yok) | LGPL-3.0 |
 
 ### Remotion
 Montaj penceresi [Remotion](https://www.remotion.dev) kullanır. Remotion MIT lisanslı değildir: bireyler, en çok 3 çalışanı olan kâr amaçlı şirketler ve kâr amacı gütmeyen kurumlar ücretsiz kullanabilir; diğerlerinin [şirket lisansı](https://www.remotion.dev/docs/license) alması gerekir. Agent Space'in MIT lisansı Remotion'ı kapsamaz. Koşulların tamamı: https://github.com/remotion-dev/remotion/blob/main/LICENSE.md
+
+### İlk MP4 çıktısında indirilen video motoru
+Bu iki dosya paketin içinde **değildir**. Kullanıcı düğmeye basınca yayıncısından doğrudan onun bilgisayarına iner; adresler ve özetler `apps/backend/app/studio_engine.py` dosyasında sabittir.
+- **Node.js** (nodejs.org): MIT ve içerdiği bileşenlerin lisansları; metin programın yanına `LICENSE-node` adıyla konur.
+- **Remotion compositor** (npmjs.org, `@remotion/compositor-*`): Remotion License. İçindeki FFmpeg derlemesi GPL-2.0-or-later koşullarını bildirir ve FDK-AAC içerir; bu birleşim yeniden dağıtılamadığı için Agent Space onu paketlemez.
 
 Paketlere dahil olmayan, kullanıcının kendisinin kurduğu araçlar: FFmpeg (LGPL/GPL, derlemeye göre), Piper TTS (MIT) ve ses modelleri (her modelin kendi lisansı vardır; bazıları ticari kullanıma kapalıdır. Agent Space hiçbir ses modelini varsayılan olarak indirmez).
 

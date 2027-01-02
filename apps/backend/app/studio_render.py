@@ -16,7 +16,7 @@ from pathlib import Path
 
 from .content_video import kill_tree
 from .oshelp import NO_WINDOW
-from .studio_engine import StudioEngine
+from .studio_engine import StudioEngine, too_old
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 MAX_SECONDS = 30 * 60
@@ -70,6 +70,9 @@ class StudioRender:
                 why = "Uygulama paketi eksik: video çizim kodu bulunamadı. Uygulamayı yeniden indirip kurun."
             elif st["state"] == "unsupported":
                 why = "MP4 çıktısı bu işlemcide desteklenmiyor"
+            elif too_old():
+                st["state"] = "unsupported"
+                why = "MP4 çıktısı macOS 15 (Sequoia) ya da üstünü ister; Remotion kodlayıcısı daha eskisinde çalışmaz"
             elif not chrome:
                 why = "MP4 çıktısı için Google Chrome, Chromium ya da Microsoft Edge kurulu olmalı"
             elif st["state"] != "ready":

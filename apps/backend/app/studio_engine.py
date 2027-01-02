@@ -43,6 +43,11 @@ FILES = {
 }
 
 
+def too_old() -> bool:
+    """Remotion builds its macOS encoder for macOS 15 (LC_BUILD_VERSION minos 15.0 in its libav*.dylib)."""
+    return sys.platform == "darwin" and int((platform.mac_ver()[0] or "0").split(".")[0]) < 15
+
+
 def target() -> str | None:
     arm = platform.machine().lower() in ("arm64", "aarch64")
     key = "win32-x64" if sys.platform == "win32" else f"{'linux' if sys.platform.startswith('linux') else sys.platform}-{'arm64' if arm else 'x64'}"

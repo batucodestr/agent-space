@@ -47,7 +47,7 @@ Anahtarları işletim sistemi kasasında tutmak için Secret Service gerekir (GN
 6. **Sistem Tanılama** her şeyi tek tıkla kontrol eder (salt okunur).
 
 ## İsteğe bağlı bileşenler
-- **Montajdan MP4 çıktısı:** şimdilik yalnızca kaynaktan kurulumda. Node.js 20+ ve kurulu Google Chrome (ya da Chromium, Edge) kullanılır; ek indirme yapılmaz. Tarayıcı başka yerdeyse yolunu `AGENT_SPACE_CHROME` ile verin.
+- **Montajdan MP4 çıktısı:** kurulu Google Chrome, Chromium ya da Microsoft Edge ister; tarayıcı başka yerdeyse yolunu `AGENT_SPACE_CHROME` ile verin. İndirilen pakette Tasarım → Montaj → Dışa aktar penceresindeki **Video motorunu indir** düğmesi Node.js'i (nodejs.org) ve Remotion kodlayıcısını (npmjs.org) bir kez indirir, SHA-256/SHA-512 özetlerini doğrular ve `~/.agent-space/engine` klasörüne koyar. Kaldırmak için o klasörü silin. Kodlayıcı paketin içinde gelmez, çünkü içindeki FFmpeg derlemesi yeniden dağıtılamaz. Kaynaktan kurulumda bu adım yoktur, Node.js 20+ yeterlidir. macOS'ta MP4 için macOS 15 (Sequoia) ya da üstü gerekir. Ubuntu'da Google Chrome'un `.deb` paketi önerilir; Snap ile kurulan Chromium denenmedi.
 - **FFmpeg** (yalnızca İçerik Stüdyosu videosu): macOS `brew install ffmpeg` (altyazıyı görüntüye gömmek için libass'lı derleme: `brew tap homebrew-ffmpeg/ffmpeg && brew install homebrew-ffmpeg/ffmpeg/ffmpeg`), Windows `winget install ffmpeg`, Linux `sudo apt install ffmpeg`. libass yoksa altyazı videoya ayrı seçilebilir iz olarak eklenir.
 - **Piper TTS** (seslendirme): Ayarlar'da yapılandırılır; ses modelinin lisansını kendiniz kabul etmelisiniz.
 

@@ -121,6 +121,7 @@ def test_packaged_status_asks_for_the_engine(tmp_path, monkeypatch):
     from app import studio_render as sr
     monkeypatch.setenv("AGENT_SPACE_RENDER", str(tmp_path / "render_dist"))
     monkeypatch.setattr(sr, "find_chrome", lambda: "chrome")
+    monkeypatch.setattr(sr, "too_old", lambda: False)
     r = sr.StudioRender(SimpleNamespace(home=tmp_path))
     assert "paketi eksik" in r.status()["reason"]
     r.script.parent.mkdir()
@@ -129,6 +130,9 @@ def test_packaged_status_asks_for_the_engine(tmp_path, monkeypatch):
     assert st["ready"] is False and "indirilmeli" in st["reason"] and st["engine"]["state"] == "missing"
     r.engine.dir.mkdir(parents=True)
     (r.engine.dir / "ok").write_text("")
+    monkeypatch.setattr(sr, "too_old", lambda: True)
+    assert "macOS 15" in r.status()["reason"] and r.status()["engine"]["state"] == "unsupported"
+    monkeypatch.setattr(sr, "too_old", lambda: False)
     assert r.status()["ready"] is True and r._node_bin() == str(r.engine.node)
     monkeypatch.setattr(sr, "find_chrome", lambda: None)
     assert "Chrome" in r.status()["reason"]
