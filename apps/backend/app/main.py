@@ -16,7 +16,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from . import dispatch, system
+from . import dispatch, studio_api, system
 from .agents import SEED, AgentConfig
 from .core import READ, WRITE, AccessDenied, Conflict, Services
 from .projects import SKIP_DIRS
@@ -30,8 +30,8 @@ LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]"}
 MAX_BODY = 5 * 1024 * 1024
 SEC_HEADERS = {
     "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cross-Origin-Opener-Policy": "same-origin",
-    "Content-Security-Policy": ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
-                                "connect-src 'self' ws://127.0.0.1:* ws://localhost:* wss://127.0.0.1:* wss://localhost:*; worker-src 'self' blob:; "
+    "Content-Security-Policy": ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; "
+                                "connect-src 'self' data: blob: ws://127.0.0.1:* ws://localhost:* wss://127.0.0.1:* wss://localhost:*; worker-src 'self' blob:; "
                                 "frame-ancestors 'none'; base-uri 'none'; form-action 'self'"),
 }
 
@@ -230,7 +230,7 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
         if host not in hosts:  # DNS-rebinding defence
             return JSONResponse({"detail": "bad host"}, status_code=403)
         p = request.url.path
-        if int(request.headers.get("content-length") or 0) > MAX_BODY:
+        if int(request.headers.get("content-length") or 0) > MAX_BODY and not studio_api.streams_body(request.method, p):  # those count bytes themselves
             return JSONResponse({"detail": "request body too large"}, status_code=413)
         if p.startswith("/api/") and p != "/api/health" and request.method != "OPTIONS":
             if not hmac.compare_digest(request.headers.get("x-agent-space-token", ""), svc.token):
@@ -896,6 +896,7 @@ def create_app(svc: Services | None = None, extra_hosts: set[str] | None = None)
 
     from . import content_api
     content_api.register(app, svc)
+    studio_api.register(app, svc)
 
     static = Path(os.environ.get("AGENT_SPACE_STATIC") or Path(__file__).resolve().parents[2] / "frontend" / "dist")
     if static.is_dir() and (static / "index.html").is_file():  # production: one process serves API + UI on 127.0.0.1

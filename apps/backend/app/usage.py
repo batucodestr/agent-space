@@ -28,6 +28,14 @@ def _day(ts: float) -> str:
     return datetime.fromtimestamp(ts, timezone.utc).strftime("%Y-%m-%d")
 
 
+def _when(u: TaskUsageRow, t: TaskRow | None) -> float:
+    """Flow steps are not tasks; their usage id carries the time: flow-<unix seconds>-<random>."""
+    if t is not None:
+        return t.created
+    part = u.task_id.split("-")
+    return float(part[1]) if part[0] == "flow" and len(part) == 3 and part[1].isdigit() else 0.0
+
+
 class Usage:
     def __init__(self, svc) -> None:
         self.svc = svc
@@ -83,7 +91,7 @@ class Usage:
     def _month_totals(self, month: str) -> dict:
         tok, cost = 0, 0.0
         for u, t in self._rows():
-            if t is not None and _month(t.created) == month:
+            if _month(_when(u, t)) == month:
                 tok += u.input_tokens + u.output_tokens
                 cost += u.cost_usd or 0.0
         return dict(tokens=tok, cost_usd=round(cost, 6))
@@ -92,8 +100,8 @@ class Usage:
         rows = self._rows()
         groups: dict[str, dict] = {g: defaultdict(lambda: dict(tasks=0, input_tokens=0, output_tokens=0, cost_usd=None)) for g in ("agent", "provider", "model", "day", "month")}
         for u, t in rows:
-            ts = t.created if t else 0.0
-            keys = dict(agent=t.agent_id if t else "?", provider=u.provider, model=u.model or "?", day=_day(ts), month=_month(ts))
+            ts = _when(u, t)
+            keys = dict(agent=t.agent_id if t else "Akışlar" if ts else "?", provider=u.provider, model=u.model or "?", day=_day(ts), month=_month(ts))
             for g, k in keys.items():
                 e = groups[g][k]
                 e["tasks"] += 1
@@ -105,12 +113,12 @@ class Usage:
         def out(g: str, reverse: bool = False) -> list[dict]:
             return [dict(key=k, **v) for k, v in sorted(groups[g].items(), reverse=reverse)]
 
-        recent = sorted(rows, key=lambda r: r[1].created if r[1] else 0.0, reverse=True)[:50]
+        recent = sorted(rows, key=lambda r: _when(*r), reverse=True)[:50]
         return dict(
             month=self._month_totals(_month(time.time())),
             budget=self.budget(),
             note="Token sayıları ve maliyet sağlayıcının yanıtından alınır. Maliyet yalnızca sağlayıcı bildirdiğinde (ör. OpenRouter) toplanır; tahmin yapılmaz.",
             by_agent=out("agent"), by_provider=out("provider"), by_model=out("model"), by_day=out("day", True)[:31], by_month=out("month", True),
-            tasks=[dict(task_id=u.task_id, title=(t.title if t else None) or u.task_id, agent_id=t.agent_id if t else None, provider=u.provider, model=u.model,
-                        input_tokens=u.input_tokens, output_tokens=u.output_tokens, cost_usd=u.cost_usd, created=t.created if t else None) for u, t in recent],
+            tasks=[dict(task_id=u.task_id, title=(t.title if t else "Akış adımı" if _when(u, t) else None) or u.task_id, agent_id=t.agent_id if t else None, provider=u.provider, model=u.model,
+                        input_tokens=u.input_tokens, output_tokens=u.output_tokens, cost_usd=u.cost_usd, created=_when(u, t) or None) for u, t in recent],
         )

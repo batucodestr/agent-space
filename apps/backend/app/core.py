@@ -204,6 +204,12 @@ class Services:
         self.usage = Usage(self)
         from .integrations import Integrations
         self.integrations = Integrations(self)
+        from .flows import Flows
+        from .studio import Studio
+        from .studio_render import StudioRender
+        self.studio = Studio(self)
+        self.flows = Flows(self)
+        self.studio_render = StudioRender(self)
 
     def persist_agent(self, agent, custom: bool) -> None:
         keep = agent.model_dump(include={"id", "name", "role", "department", "system_instructions", "skills", "tools", "permission_level"})

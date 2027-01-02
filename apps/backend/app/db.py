@@ -244,3 +244,28 @@ class IntegrationActionRow(Base):
     status: Mapped[str] = mapped_column(String)  # pending | rejected | done | failed
     result: Mapped[str | None] = mapped_column(Text, nullable=True)
     resolved_ts: Mapped[float | None] = mapped_column(Float, nullable=True)
+
+
+class StudioMediaRow(Base):
+    """A file in the studio's shared media library (uploads, photo exports, rendered videos, grabbed frames)."""
+    __tablename__ = "studio_media"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    name: Mapped[str] = mapped_column(String)
+    kind: Mapped[str] = mapped_column(String)  # image | video | audio
+    path: Mapped[str] = mapped_column(String)  # file name inside the studio media directory
+    mime: Mapped[str] = mapped_column(String)
+    bytes: Mapped[int] = mapped_column(Integer)
+    meta: Mapped[dict] = mapped_column(JSON, default=dict)  # width, height, duration, has_audio
+    source: Mapped[str] = mapped_column(String, default="upload")  # upload | photo | render | frame
+    created: Mapped[float] = mapped_column(Float)
+
+
+class StudioDocRow(Base):
+    """A saved flow, montage or photo project. Photo projects carry pixels, so their body is a file next to the media."""
+    __tablename__ = "studio_docs"
+    id: Mapped[str] = mapped_column(String, primary_key=True)
+    kind: Mapped[str] = mapped_column(String, index=True)  # flow | montage | photo
+    name: Mapped[str] = mapped_column(String)
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    created: Mapped[float] = mapped_column(Float)
+    updated: Mapped[float] = mapped_column(Float)
