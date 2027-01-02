@@ -55,8 +55,10 @@ class StudioRender:
     def status(self) -> dict:
         node, chrome = self.node or shutil.which("node"), find_chrome()
         why = None
-        if not self.script.is_file() or not (FRONTEND / "node_modules" / "@remotion" / "renderer").exists():
-            why = "MP4 çıktısı şimdilik yalnızca kaynaktan çalıştırılan sürümde var (apps/frontend içinde pnpm install gerekir)"
+        if not self.script.is_file():  # the downloaded package: neither Node nor the render code is inside
+            why = "MP4 çıktısı şimdilik yalnızca kaynaktan çalıştırılan sürümde var. Montajınız kaydedilir; kurulumu README'de."
+        elif not (FRONTEND / "node_modules" / "@remotion" / "renderer").exists():
+            why = "MP4 çıktısı için bağımlılıklar eksik: apps/frontend içinde pnpm install çalıştırın"
         elif not node:
             why = "MP4 çıktısı için Node.js kurulu olmalı"
         elif not chrome:

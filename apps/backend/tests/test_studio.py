@@ -168,3 +168,14 @@ def test_render_refuses_bad_projects_and_names_the_missing_clip(rend):
     r = rend.c.delete(f"/api/studio/media/{mid}")
     assert r.status_code == 409 and "Tanıtım" in r.json()["detail"]
     assert rend.c.delete(f"/api/studio/media/{mid}?force=true").status_code == 200
+
+
+def test_render_status_says_what_is_missing(tmp_path, monkeypatch):
+    from app import studio_render as sr
+    monkeypatch.setattr(sr, "FRONTEND", tmp_path)
+    r = sr.StudioRender.__new__(sr.StudioRender)
+    r.script, r.node = tmp_path / "render" / "render.mjs", "node"
+    assert "kaynaktan" in r.status()["reason"]  # packaged app
+    r.script.parent.mkdir()
+    r.script.write_text("")
+    assert "pnpm install" in r.status()["reason"] and r.status()["ready"] is False  # a clone without its dependencies
