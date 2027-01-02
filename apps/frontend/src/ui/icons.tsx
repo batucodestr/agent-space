@@ -30,6 +30,8 @@ const P: Record<string, ReactNode> = {
   send: <path d="M4 12 20 4l-6 16-2.5-6.5L4 12Z" />,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>,
   link: <><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1" /><path d="M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1" /></>,
+  layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12.5 9 5 9-5M3 17l9 5 9-5" /></>,
+  flow: <><rect x="2.5" y="4" width="7" height="6" rx="1.500" /><rect x="14.500" y="14" width="7" height="6" rx="1.500" /><path d="M9.500 7h4a2.500 2.500 0 0 1 2.500 2.500V14" /></>,
   box: <><path d="m3 7.5 9-4.5 9 4.5v9L12 21l-9-4.5v-9Z" /><path d="m3 7.5 9 4.5 9-4.5M12 12v9" /></>,
 };
 export type IconName = keyof typeof P;

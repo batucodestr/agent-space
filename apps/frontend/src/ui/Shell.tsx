@@ -9,7 +9,7 @@ import { useT, type Key } from "../i18n";
 type View = ReturnType<typeof useStore.getState>["view"];
 export const NAV: { group: Key; items: { id: View; icon: IconName }[] }[] = [
   { group: "nav.group.workspace", items: [{ id: "office", icon: "office" }, { id: "dashboard", icon: "dashboard" }, { id: "agents", icon: "users" }, { id: "tasks", icon: "tasks" }, { id: "approvals", icon: "shield" }, { id: "comms", icon: "message" }] },
-  { group: "nav.group.production", items: [{ id: "content", icon: "film" }, { id: "projects", icon: "folder" }, { id: "files", icon: "file" }, { id: "integrations", icon: "plug" }] },
+  { group: "nav.group.production", items: [{ id: "design", icon: "layers" }, { id: "flows", icon: "flow" }, { id: "content", icon: "film" }, { id: "projects", icon: "folder" }, { id: "files", icon: "file" }, { id: "integrations", icon: "plug" }] },
   { group: "nav.group.infra", items: [{ id: "terminal", icon: "terminal" }, { id: "servers", icon: "server" }, { id: "usage", icon: "dashboard" }, { id: "diagnostics", icon: "shield" }, { id: "settings", icon: "settings" }] },
 ];
 export const titleOf = (v: View, t: ReturnType<typeof useT>) => ({ label: t(`nav.${v}` as Key), sub: t(`nav.${v}.sub` as Key) });

@@ -1,8 +1,8 @@
 import { agentName } from "./names";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { api, post } from "../api";
 import { useStore } from "../store";
-import { drawChar, lookFor } from "../office/sprites";
+import { Avatar } from "./Avatar";
 import { ago, describe, errorText, ST, TS } from "./describe";
 import { BlockedNotice, RetryTask } from "./Blocked";
 import { ProviderLogo, runtimeName } from "./ProviderLogo";
@@ -11,15 +11,6 @@ import { Err, btn, input, primary } from "./kit";
 
 const stColor: Record<string, string> = { idle: "info", working: "ok", blocked: "err", offline: "" };
 const dept: Record<string, string> = { management: "Yönetim", development: "Yazılım", research: "Araştırma", design: "Tasarım / İçerik", operations: "Operasyon", qa: "Kalite (QA)" };
-
-function Avatar({ id, department, dim }: { id: string; department: any; dim: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current!.getContext("2d")!; c.clearRect(0, 0, 28, 30);
-    drawChar(c, lookFor(id, department), { x: 14, y: 29, dir: "front", flip: false, mode: "stand", step: 0, typing: false, talking: false, asleep: false, blocked: false, t: 0, dim });
-  }, [id, department, dim]);
-  return <canvas ref={ref} width={28} height={30} className="avatar" style={{ width: 56, height: 60, padding: 4 }} />;
-}
 
 export default function AgentPanel() {
   const id = useStore((s) => s.selected); const a = useStore((s) => (id ? s.agents[id] : null));
@@ -41,7 +32,7 @@ export default function AgentPanel() {
   return (
     <aside className="agent-panel" aria-label={`Ajan ${agentName(a)}`}>
       <div className="head">
-        <Avatar id={a.id} department={a.department} dim={a.status === "offline"} />
+        <Avatar id={a.id} name={agentName(a)} size={52} dim={a.status === "offline"} />
         <div style={{ minWidth: 0 }}>
           <h3 style={{ fontSize: 16 }}>{agentName(a)}</h3>
           <div style={{ color: "var(--text-2)", fontSize: 12.5 }}>{dept[a.department] ?? a.department} · {a.role}</div>

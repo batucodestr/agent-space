@@ -11,6 +11,8 @@ export const tr = {
   "nav.approvals": "Onaylar", "nav.approvals.sub": "Sizin kararınızı bekleyen komutlar, dosya değişiklikleri ve gönderimler",
   "nav.comms": "İletişim", "nav.comms.sub": "Sizinle ajanlar arasındaki mesajlar",
   "nav.content": "İçerik Stüdyosu", "nav.content.sub": "Senaryo, görsel, ses ve video üretimi",
+  "nav.design": "Tasarım", "nav.design.sub": "Montaj ve fotoğraf düzenleme; dosyalar bilgisayarınızda kalır",
+  "nav.flows": "Akışlar", "nav.flows.sub": "Adımları bağlayın: araştırma, web, YouTube, AI ve ofis ajanları sırayla çalışsın",
   "nav.projects": "Projeler", "nav.projects.sub": "Projeler ve onlara atanmış ajanlar",
   "nav.files": "Dosyalar", "nav.files.sub": "İzin verilen klasörlere göz atın ve düzenleyin",
   "nav.terminal": "Terminal", "nav.terminal.sub": "Komut çalıştırın, çıktıyı canlı izleyin",

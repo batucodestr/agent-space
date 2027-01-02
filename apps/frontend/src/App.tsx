@@ -2,17 +2,20 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { connect, useStore } from "./store";
 import { getToken, setToken } from "./api";
 import AgentPanel from "./ui/AgentPanel";
-import PixelOffice from "./office/PixelOffice";
 import { Sidebar, Topbar } from "./ui/Shell";
 import { FirstRunBanner } from "./ui/AIProviders";
+import { Boundary } from "./ui/Boundary";
 import { Logo } from "./ui/Logo";
 import { input, primary } from "./ui/kit";
 import { useT } from "./i18n";
 
-// views load on first use (code splitting): the office stays in the first bundle
+// views load on first use (code splitting)
+const Office3D = lazy(() => import("./office3d/Office3D"));
 const Approvals = lazy(() => import("./ui/Approvals"));
 const Comms = lazy(() => import("./ui/Comms"));
 const Content = lazy(() => import("./ui/Content"));
+const Flows = lazy(() => import("./studio/Flows"));
+const Design = lazy(() => import("./studio/Design"));
 const Tasks = lazy(() => import("./ui/Tasks"));
 const Agents = lazy(() => import("./ui/Agents"));
 const Files = lazy(() => import("./ui/Files"));
@@ -66,14 +69,16 @@ export default function App() {
       <div className="main">
         <Topbar openMenu={() => setMenu(true)} />
         <FirstRunBanner />
-        <main className="content"><Suspense fallback={<div style={{ padding: 22, color: "var(--text-3)" }}>…</div>}>
-          {view === "office" && <PixelOffice />}
+        <main className="content"><Boundary key={view}><Suspense fallback={<div style={{ padding: 22, color: "var(--text-3)" }}>…</div>}>
+          {view === "office" && <Office3D />}
           {view === "dashboard" && <Dashboard />}
           {view === "agents" && <Agents />}
           {view === "tasks" && <Tasks />}
           {view === "approvals" && <Approvals />}
           {view === "comms" && <Comms />}
           {view === "content" && <Content />}
+          {view === "flows" && <Flows />}
+          {view === "design" && <Design />}
           {view === "projects" && <Projects />}
           {view === "files" && <Files />}
           {view === "terminal" && <Terminal />}
@@ -83,7 +88,7 @@ export default function App() {
           {view === "usage" && <Usage />}
           {view === "diagnostics" && <Diagnostics />}
           {selected && (view === "office" || view === "dashboard") && <AgentPanel />}
-        </Suspense></main>
+        </Suspense></Boundary></main>
       </div>
     </div>
   );

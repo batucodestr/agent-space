@@ -12,6 +12,8 @@ export const en: Record<Key, string> = {
   "nav.approvals": "Approvals", "nav.approvals.sub": "Commands, file changes and sends waiting for your decision",
   "nav.comms": "Messages", "nav.comms.sub": "Messages between you and the agents",
   "nav.content": "Content Studio", "nav.content.sub": "Script, image, voice and video production",
+  "nav.design": "Design", "nav.design.sub": "Video montage and photo editing; files stay on your computer",
+  "nav.flows": "Flows", "nav.flows.sub": "Connect steps: research, web, YouTube, AI and office agents run in order",
   "nav.projects": "Projects", "nav.projects.sub": "Projects and the agents assigned to them",
   "nav.files": "Files", "nav.files.sub": "Browse and edit authorized folders",
   "nav.terminal": "Terminal", "nav.terminal.sub": "Run commands and watch the output live",
