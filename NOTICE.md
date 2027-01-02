@@ -1,5 +1,13 @@
 # Third-party notices
 
+The full list, with every bundled dependency and the Remotion license terms, is in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+## agent-office-3d — MIT
+The 3D office in `apps/frontend/src/office3d/` is adapted from
+https://github.com/vitormenoli/agent-office-3d. Copyright (c) 2026 Vitor Menoli.
+The full license text is in `apps/frontend/src/office3d/LICENSE`.
+
 ## Hermes3D (Hermes-Virtual-Office3D) — MIT
 Design reference for the gateway-first architecture, role/capability matrix and
 3D office concept. https://github.com/dhikoh/Hermes-Virtual-Office3D

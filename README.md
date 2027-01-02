@@ -41,6 +41,7 @@ Ajanlarınız 3D bir ofiste yaşar. Görev alan masasına geçer, bekleyen dinle
 
 - Görevi sohbete doğal dille yazın; orkestratör işi bölüp ekibe dağıtır.
 - Her ekip binada kendi katında çalışır. **Ofise gir** ile içeride yürüyebilirsiniz.
+- Üç görünüm: modern ofis, kale ve uzay istasyonu.
 - OpenAI, Google Gemini, Anthropic Claude, OpenRouter ve yerel modeller; her ajana ayrı model.
 
 ![Bina görünümü: her ekip kendi katında](docs/images/bina.jpg)
