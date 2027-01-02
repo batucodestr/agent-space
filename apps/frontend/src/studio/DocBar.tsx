@@ -29,8 +29,7 @@ export default function DocBar({ kind, id, name, dirty, setName, onNew, onOpen, 
       </div>
       <button className="sbtn" onClick={() => leave() && onNew()}>Yeni</button>
       <span role="status" className="doc-msg">{msg}</span>
-      <span style={{ flex: 1 }} />
-      {children}
+      <div className="docact">{children}</div>
     </div>
   );
 }
