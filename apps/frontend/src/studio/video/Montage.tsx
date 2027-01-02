@@ -92,18 +92,29 @@ function Settings({ toPhoto, media }: { toPhoto?: (m: Media, clip: string) => vo
 
 /* ---- export ---- */
 interface Job { id: string; status: "queued" | "running" | "done" | "failed" | "cancelled"; progress: number; error: string | null; media: Media | null }
+interface Engine { state: "missing" | "downloading" | "ready" | "failed" | "unsupported"; progress: number; error: string | null; mb: number; chrome: boolean }
+interface RenderState { ready: boolean; reason: string | null; engine: Engine | null }
 const lastJob = { current: null as Job | null };
+/** The packaged app fetches Node and Remotion's encoder once, because that encoder may not be shipped inside the package. */
+function EngineSetup({ e, set, fail }: { e: Engine; set: (s: RenderState) => void; fail: (m: string) => void }) {
+  const call = (what: "install" | "cancel") => post<RenderState>(`/api/studio/engine/${what}`).then(set).catch((x) => fail(x.message)); const busy = e.state === "downloading";
+  useEffect(() => { if (!busy) return; const t = setInterval(() => api<RenderState>("/api/studio/render/status").then(set).catch(() => {}), 600); return () => clearInterval(t); }, [busy]);
+  return <div className="stack"><p className="hint">MP4 için video motoru bir kez indirilir: Node.js (nodejs.org) ve Remotion kodlayıcısı (npmjs.org), yaklaşık {e.mb} MB. Sonra internet gerekmez; videolarınız bu bilgisayardan çıkmaz.</p>
+    {e.state === "failed" && <Err e={e.error ?? "İndirilemedi"} />}
+    {busy ? <><progress max={1} value={e.progress} aria-label="İndirme" /><div className="row2"><span role="status">İndiriliyor, %{Math.round(e.progress * 100)}</span><button className="sbtn" onClick={() => call("cancel")}>Vazgeç</button></div></> : <button className="sbtn go" onClick={() => call("install")}>{e.state === "failed" ? "Yeniden dene" : "Video motorunu indir"}</button>}
+  </div>;
+}
 function Export() {
-  const { p, name } = useMontage(); const [st, setSt] = useState<{ ready: boolean; reason: string | null } | null>(null); const [q, setQ] = useState<"high" | "draft">("high"); const [job, setJob] = useState<Job | null>(lastJob.current); const [err, setErr] = useState<string | null>(null); const live = job?.status === "queued" || job?.status === "running";
+  const { p, name } = useMontage(); const [st, setSt] = useState<RenderState | null>(null); const setup = st?.engine && st.engine.chrome && st.engine.state !== "ready" && st.engine.state !== "unsupported" ? st.engine : null; const [q, setQ] = useState<"high" | "draft">("high"); const [job, setJob] = useState<Job | null>(lastJob.current); const [err, setErr] = useState<string | null>(null); const live = job?.status === "queued" || job?.status === "running";
   const keep = (j: Job | null) => { lastJob.current = j; setJob(j); };
-  useEffect(() => { api("/api/studio/render/status").then(setSt).catch((e) => setErr(e.message)); }, []);
+  useEffect(() => { api<RenderState>("/api/studio/render/status").then(setSt).catch((e) => setErr(e.message)); }, []);
   useEffect(() => { if (!live) return; const t = setInterval(() => api<Job>(`/api/studio/render/${job!.id}`).then((j) => { keep(j); if (j.status === "done") useMedia.getState().load(); }).catch((e) => { setErr(e.message); keep(null); }), 700); return () => clearInterval(t); }, [job?.id, live]);
   const go = () => { setErr(null); post<Job>("/api/studio/render", { project: p, mode: "video", frame: 0, quality: q, name }).then(keep).catch((e) => setErr(e.message)); };
   return <div className="drop-menu right pad" style={{ width: 290 }}>
-    {err && <Err e={err} />}{st && !st.ready && <p className="hint">{st.reason}</p>}
+    {err && <Err e={err} />}{st && !st.ready && !setup && <p className="hint">{st.reason}</p>}{setup && <EngineSetup e={setup} set={setSt} fail={setErr} />}{!setup && <>
     <div className="seg small"><button className={q === "high" ? "on" : ""} onClick={() => setQ("high")}>Tam kalite</button><button className={q === "draft" ? "on" : ""} onClick={() => setQ("draft")}>Hızlı taslak (yarı boyut)</button></div>
     <p className="hint">{p.width} × {p.height}, {p.fps} kare/sn, {time(T.length(p), p.fps)}. Video bu bilgisayarda oluşturulur.</p>
-    {live ? <><progress max={1} value={job!.progress} aria-label="İlerleme" /><div className="row2"><span role="status">{job!.status === "queued" ? "Sırada" : `%${Math.round(job!.progress * 100)}`}</span><button className="sbtn" onClick={() => post<Job>(`/api/studio/render/${job!.id}/cancel`).then(keep).catch((e) => setErr(e.message))}>Vazgeç</button></div></> : <button className="sbtn go" disabled={!st?.ready || !p.clips.length} onClick={go}>MP4 oluştur</button>}
+    {live ? <><progress max={1} value={job!.progress} aria-label="İlerleme" /><div className="row2"><span role="status">{job!.status === "queued" ? "Sırada" : `%${Math.round(job!.progress * 100)}`}</span><button className="sbtn" onClick={() => post<Job>(`/api/studio/render/${job!.id}/cancel`).then(keep).catch((e) => setErr(e.message))}>Vazgeç</button></div></> : <button className="sbtn go" disabled={!st?.ready || !p.clips.length} onClick={go}>MP4 oluştur</button>}</>}
     {job?.status === "failed" && <Err e={job.error ?? "Oluşturulamadı"} />}{job?.status === "cancelled" && <p className="hint">Vazgeçildi.</p>}
     {job?.status === "done" && job.media && <button className="sbtn" onClick={async () => saveBlob(await (await fetch(job.media!.url)).blob(), job.media!.name)}>{job.media.name} indir ({(job.media.bytes / 1e6).toFixed(1)} MB)</button>}
   </div>;

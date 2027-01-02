@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from urllib.parse import quote
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -115,6 +115,19 @@ def register(app: FastAPI, svc) -> None:
     # ---- render
     @app.get("/api/studio/render/status")
     def render_status() -> dict:
+        return rd.status()
+
+    @app.post("/api/studio/engine/install", status_code=202)
+    async def engine_install() -> dict:
+        if rd.engine is None:
+            raise HTTPException(404, "yalnızca indirilen pakette gerekir")
+        rd.engine.install()
+        return rd.status()
+
+    @app.post("/api/studio/engine/cancel")
+    async def engine_cancel() -> dict:
+        if rd.engine is not None:
+            await rd.engine.cancel()
         return rd.status()
 
     @app.post("/api/studio/render", status_code=202)

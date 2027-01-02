@@ -1,6 +1,7 @@
 """Renders a montage with Remotion: a local Node process draws the same component the preview uses in an installed Chrome.
 
-Nothing is downloaded and nothing leaves the machine. One render runs at a time; the rest wait in order.
+Your media never leaves the machine. One render runs at a time; the rest wait in order. A source install uses the Node and packages
+it already has; the packaged app brings the compiled drawing code and fetches the engine once, when asked (studio_engine.py).
 """
 from __future__ import annotations
 
@@ -15,10 +16,13 @@ from pathlib import Path
 
 from .content_video import kill_tree
 from .oshelp import NO_WINDOW
+from .studio_engine import StudioEngine
 
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend"
 MAX_SECONDS = 30 * 60
 KEEP = 20
+# Chrome and Node on Windows do not start without these; none of them holds a secret
+WIN_ENV = ("USERPROFILE", "LOCALAPPDATA", "APPDATA", "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "WINDIR", "COMSPEC", "PATHEXT", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE")
 
 
 def find_chrome() -> str | None:
@@ -33,7 +37,7 @@ def find_chrome() -> str | None:
             if os.environ.get(v):
                 names += [os.path.join(os.environ[v], "Google", "Chrome", "Application", "chrome.exe"), os.path.join(os.environ[v], "Microsoft", "Edge", "Application", "msedge.exe")]
     else:
-        names += [p for p in map(shutil.which, ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")) if p]
+        names += [p for p in map(shutil.which, ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser", "microsoft-edge", "microsoft-edge-stable")) if p]
     return next((n for n in names if n and Path(n).is_file()), None)
 
 
@@ -49,21 +53,35 @@ class StudioRender:
         self.jobs: dict[str, dict] = {}
         self.tasks: dict[str, asyncio.Task] = {}
         self._lock: asyncio.Lock | None = None
-        self.script = FRONTEND / "render" / "render.mjs"
+        packed = os.environ.get("AGENT_SPACE_RENDER")  # set by the desktop launcher
+        self.engine = StudioEngine(svc, svc.home) if packed else None
+        self.script = (Path(packed) if packed else FRONTEND / "render") / "render.mjs"
         self.node: str | None = None  # tests point this at a stand-in
 
+    def _node_bin(self) -> str | None:
+        return self.node or (str(self.engine.node) if self.engine else shutil.which("node"))
+
     def status(self) -> dict:
-        node, chrome = self.node or shutil.which("node"), find_chrome()
+        node, chrome = self._node_bin(), find_chrome()
         why = None
-        if not self.script.is_file():  # the downloaded package: neither Node nor the render code is inside
-            why = "MP4 çıktısı şimdilik yalnızca kaynaktan çalıştırılan sürümde var. Montajınız kaydedilir; kurulumu README'de."
-        elif not (FRONTEND / "node_modules" / "@remotion" / "renderer").exists():
+        if self.engine:
+            st = self.engine.status()
+            if not self.script.is_file():
+                why = "Uygulama paketi eksik: video çizim kodu bulunamadı. Uygulamayı yeniden indirip kurun."
+            elif st["state"] == "unsupported":
+                why = "MP4 çıktısı bu işlemcide desteklenmiyor"
+            elif not chrome:
+                why = "MP4 çıktısı için Google Chrome, Chromium ya da Microsoft Edge kurulu olmalı"
+            elif st["state"] != "ready":
+                why = "MP4 çıktısı için video motoru bir kez indirilmeli"
+            return dict(ready=why is None, reason=why, engine=dict(st, chrome=bool(chrome)))
+        if not self.script.is_file() or not (FRONTEND / "node_modules" / "@remotion" / "renderer").exists():
             why = "MP4 çıktısı için bağımlılıklar eksik: apps/frontend içinde pnpm install çalıştırın"
         elif not node:
             why = "MP4 çıktısı için Node.js kurulu olmalı"
         elif not chrome:
-            why = "MP4 çıktısı için Google Chrome kurulu olmalı"
-        return dict(ready=why is None, reason=why)
+            why = "MP4 çıktısı için Google Chrome, Chromium ya da Microsoft Edge kurulu olmalı"
+        return dict(ready=why is None, reason=why, engine=None)
 
     def check(self, p: dict, origin: str) -> dict:
         """Validate the project and turn media ids into links the renderer can open."""
@@ -103,7 +121,8 @@ class StudioRender:
         self.jobs[jid] = dict(id=jid, mode=mode, name=name[:120], status="queued", progress=0.0, error=None, media=None, created=time.time(), finished=None)
         for old in [j["id"] for j in sorted(self.jobs.values(), key=lambda j: j["created"])[:-KEEP] if j["finished"]]:
             self.jobs.pop(old, None)
-        job = dict(project=project, media=media, mode=mode, frame=max(0, int(frame)), quality=quality, browser=find_chrome())
+        job = dict(project=project, media=media, mode=mode, frame=max(0, int(frame)), quality=quality, browser=find_chrome(),
+                   binaries=str(self.engine.binaries) if self.engine else None)
         self.tasks[jid] = asyncio.create_task(self._run(jid, job))
         return self.jobs[jid]
 
@@ -151,9 +170,10 @@ class StudioRender:
             shutil.rmtree(work, ignore_errors=True)
 
     async def _node(self, j: dict, spec: Path, work: Path) -> None:
-        p = await asyncio.create_subprocess_exec(self.node or shutil.which("node"), str(self.script), str(spec), stdin=asyncio.subprocess.DEVNULL,
+        p = await asyncio.create_subprocess_exec(self._node_bin(), str(self.script), str(spec), stdin=asyncio.subprocess.DEVNULL,
                                                  stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, cwd=self.script.parent, limit=2**20,
-                                                 env={**self.svc.content._env(), "TMPDIR": str(work)}, start_new_session=os.name != "nt", **NO_WINDOW)
+                                                 env={**self.svc.content._env(), **{k: os.environ[k] for k in WIN_ENV if k in os.environ},
+                                                      "TMPDIR": str(work), "TEMP": str(work), "TMP": str(work)}, start_new_session=os.name != "nt", **NO_WINDOW)
         tail: list[str] = []
         err = None
         try:

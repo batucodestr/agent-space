@@ -8,7 +8,10 @@ from PyInstaller.utils.hooks import collect_submodules
 ROOT = Path(SPECPATH).parent
 BACKEND = ROOT / "apps" / "backend"
 UI = ROOT / "apps" / "frontend" / "dist"
+RENDER = ROOT / "apps" / "frontend" / "dist-render"
 assert (UI / "index.html").is_file(), "build the UI first: cd apps/frontend && pnpm install && pnpm build"
+
+assert (RENDER / "render.mjs").is_file() and (RENDER / "site" / "index.html").is_file(), "build the render code first: cd apps/frontend && node render/pack.mjs"
 
 # Anthropic's official `ant` CLI (fetched + SHA256-checked by packaging/fetch_ant.py) so Claude sign-in needs no extra install.
 ANT = ROOT / "build" / "ant"
@@ -23,7 +26,7 @@ a = Analysis(
     [str(ROOT / "packaging" / "launcher.py")],
     pathex=[str(BACKEND)],
     binaries=[(str(ANT_EXE), "ant")],
-    datas=[(str(UI), "frontend_dist"), (str(ANT / "LICENSE"), "ant"), (str(ANT / "LICENSE-MIT"), "ant"),
+    datas=[(str(UI), "frontend_dist"), (str(RENDER), "render_dist"), (str(ANT / "LICENSE"), "ant"), (str(ANT / "LICENSE-MIT"), "ant"),
            (str(ROOT / "THIRD_PARTY_NOTICES.md"), "licenses"), (str(ROOT / "LICENSE"), "licenses"),
            (str(ROOT / "apps" / "frontend" / "src" / "office3d" / "LICENSE"), "licenses/agent-office-3d")],
     hiddenimports=hidden,

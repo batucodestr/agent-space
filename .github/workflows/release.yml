@@ -44,6 +44,13 @@ jobs:
           hdiutil attach release/Agent-Space-macOS.dmg -mountpoint /tmp/asdmg -nobrowse
           python packaging/smoke_test.py "/tmp/asdmg/Agent Space.app/Contents/MacOS/agent-space"
           hdiutil detach /tmp/asdmg
+      - name: browser for the MP4 export test (Linux)  # users bring their own Chrome/Chromium; the ARM image has none
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v google-chrome chromium >/dev/null; then
+            npx -y playwright@1.56.1 install --with-deps chromium
+            echo "AGENT_SPACE_CHROME=$(find "$HOME/.cache/ms-playwright" -type f -name chrome | head -1)" >> "$GITHUB_ENV"
+          fi
       - name: smoke test (Linux installer -> installed app)
         if: runner.os == 'Linux'
         run: |

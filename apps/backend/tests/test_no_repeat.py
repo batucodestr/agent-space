@@ -63,6 +63,7 @@ def test_a_restart_right_after_a_quit_shows_the_page_again(launcher, tmp_path, m
     (tmp_path / "desktop.opened").touch()  # the copy that was just closed had opened it
     monkeypatch.setenv("AGENT_SPACE_PORT", "18793")
     monkeypatch.setenv("AGENT_SPACE_STATIC", str(tmp_path / "missing"))
+    monkeypatch.setenv("AGENT_SPACE_RENDER", "x")  # main() sets it; without this it would leak into later tests
     monkeypatch.setenv("AGENT_SPACE_DESKTOP", "")
     monkeypatch.setattr(launcher, "fail", lambda msg: sys.exit(1))  # stops main() before it loads the backend
     with pytest.raises(SystemExit):
@@ -75,6 +76,7 @@ def test_a_second_copy_never_loads_the_backend(launcher, monkeypatch):
     monkeypatch.setenv("AGENT_SPACE_PORT", "18792")
     monkeypatch.setattr(launcher, "wait_running", lambda port, seconds=20: True)
     monkeypatch.setenv("AGENT_SPACE_STATIC", "x")
+    monkeypatch.setenv("AGENT_SPACE_RENDER", "x")
     monkeypatch.setenv("AGENT_SPACE_DESKTOP", "")  # main() sets it: put it back afterwards
     try:
         monkeypatch.setitem(sys.modules, "uvicorn", None)  # importing it would raise

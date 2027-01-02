@@ -6,7 +6,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"; cd "$ROOT"
 PY="${PYTHON:-python3}"; VENV="${BUILD_VENV:-$ROOT/.build-venv}"
 [ -x "$VENV/bin/python" ] || "$PY" -m venv "$VENV"
 "$VENV/bin/pip" install -q -r apps/backend/requirements.txt "pyinstaller>=6.16"
-(cd apps/frontend && pnpm install --frozen-lockfile && pnpm build)
+(cd apps/frontend && pnpm install --frozen-lockfile && pnpm build && node render/pack.mjs)
 "$VENV/bin/python" packaging/fetch_ant.py
 "$VENV/bin/pyinstaller" --noconfirm --clean --distpath build/dist --workpath build/work packaging/agent-space.spec
 mkdir -p release

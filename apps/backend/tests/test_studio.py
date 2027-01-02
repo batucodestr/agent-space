@@ -174,8 +174,6 @@ def test_render_status_says_what_is_missing(tmp_path, monkeypatch):
     from app import studio_render as sr
     monkeypatch.setattr(sr, "FRONTEND", tmp_path)
     r = sr.StudioRender.__new__(sr.StudioRender)
-    r.script, r.node = tmp_path / "render" / "render.mjs", "node"
-    assert "kaynaktan" in r.status()["reason"]  # packaged app
-    r.script.parent.mkdir()
-    r.script.write_text("")
-    assert "pnpm install" in r.status()["reason"] and r.status()["ready"] is False  # a clone without its dependencies
+    r.script, r.node, r.engine = tmp_path / "render" / "render.mjs", "node", None
+    st = r.status()
+    assert "pnpm install" in st["reason"] and st["ready"] is False and st["engine"] is None  # a clone without its dependencies

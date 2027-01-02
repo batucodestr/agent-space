@@ -126,6 +126,7 @@ def main() -> None:
     port = int(os.environ.get("AGENT_SPACE_PORT", "8787"))
     os.environ["AGENT_SPACE_PORT"] = str(port)
     os.environ.setdefault("AGENT_SPACE_STATIC", str(bundle_dir() / "frontend_dist"))
+    os.environ.setdefault("AGENT_SPACE_RENDER", str(bundle_dir() / "render_dist"))  # compiled montage drawing code
     os.environ["AGENT_SPACE_DESKTOP"] = "1"  # enables the token-protected "quit" endpoint used by the UI's Quit button
     sock = claim_port(port)
     if sock is None:
